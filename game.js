@@ -19,12 +19,16 @@
   const comboMessage = document.querySelector("#combo-message");
   const mapTimer = document.querySelector("#map-timer");
   const timerReadout = document.querySelector("#timer-readout");
+  const timerBonusReadout = document.querySelector("#timer-bonus");
   const timeUpOverlay = document.querySelector("#time-up-overlay");
   const restartButton = document.querySelector("#restart-run");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
   }
+
+  const initialTimeSeconds = 60;
+  const maxTimeSeconds = 90;
 
   const state = {
     width: 0,
@@ -40,10 +44,10 @@
     viaductBuilt: false,
     comboCount: 0,
     inkMarks: 0,
-    timeRemaining: 60,
+    timeRemaining: initialTimeSeconds,
     timerStarted: false,
     timeExpired: false,
-    lastDisplayedSecond: 60,
+    lastDisplayedSecond: initialTimeSeconds,
     keys: new Set(),
     player: {
       x: 0.15,
@@ -437,7 +441,9 @@
     state.comboCount += 1;
     const earnedMarks = state.comboCount * 10;
     state.inkMarks += earnedMarks;
-    updateComboDisplay(`Clean crossing · +${earnedMarks} ink marks.`);
+    const timeBonus = addCrossingTimeBonus();
+    const timeBonusText = timeBonus > 0 ? `+${timeBonus}s` : "time bank full";
+    updateComboDisplay(`Clean crossing · +${earnedMarks} ink · ${timeBonusText}.`);
     state.player.lastPlatform = destination;
     state.player.crossingOrigin = null;
   }
@@ -761,9 +767,7 @@
     const displayedSecond = Math.ceil(state.timeRemaining);
     if (displayedSecond !== state.lastDisplayedSecond) {
       state.lastDisplayedSecond = displayedSecond;
-      const minutes = Math.floor(displayedSecond / 60);
-      const seconds = displayedSecond % 60;
-      timerReadout.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      renderTimer(displayedSecond);
     }
 
     mapTimer.classList.toggle("is-urgent", state.timeRemaining <= 15);
@@ -777,10 +781,31 @@
     state.currentStroke = null;
     state.isDrawing = false;
     timerReadout.textContent = "00:00";
+    timerBonusReadout.hidden = true;
     mapTimer.classList.remove("is-urgent");
     mapTimer.classList.add("is-expired");
     viaductStatus.textContent = "Survey window closed.";
     timeUpOverlay.hidden = false;
+  }
+
+  function renderTimer(displayedSecond) {
+    const minutes = Math.floor(displayedSecond / 60);
+    const seconds = displayedSecond % 60;
+    timerReadout.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    mapTimer.classList.toggle("is-urgent", state.timeRemaining <= 15);
+  }
+
+  function addCrossingTimeBonus() {
+    const bonus = Math.min(state.comboCount * 3, maxTimeSeconds - state.timeRemaining);
+    state.timeRemaining += bonus;
+    state.lastDisplayedSecond = Math.ceil(state.timeRemaining);
+    renderTimer(state.lastDisplayedSecond);
+    const displayBonus = Math.round(bonus * 10) / 10;
+    timerBonusReadout.textContent = bonus > 0
+      ? `+${Number.isInteger(displayBonus) ? displayBonus : displayBonus.toFixed(1)} SEC`
+      : "TIME BANK FULL";
+    timerBonusReadout.hidden = false;
+    return displayBonus;
   }
 
   function getAimPosition() {
@@ -881,10 +906,10 @@
   }
 
   function restartRun() {
-    state.timeRemaining = 60;
+    state.timeRemaining = initialTimeSeconds;
     state.timerStarted = false;
     state.timeExpired = false;
-    state.lastDisplayedSecond = 60;
+    state.lastDisplayedSecond = initialTimeSeconds;
     state.keys.clear();
     state.pointer = { x: 0.72, y: 0.43 };
     state.strokes = [];
@@ -906,6 +931,8 @@
     state.player.lastPlatform = "west";
     state.player.crossingOrigin = null;
     timerReadout.textContent = "01:00";
+    timerBonusReadout.textContent = "";
+    timerBonusReadout.hidden = true;
     mapTimer.classList.remove("is-urgent", "is-expired");
     timeUpOverlay.hidden = true;
     alignmentProgress.setAttribute("aria-valuenow", "0");

@@ -118,6 +118,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .map__timer { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-left: 12px; border-left: 1px solid var(--line); }
 .map__timer > span { color: var(--ink-faint); font: 8px var(--mono); letter-spacing: .12em; }
 .map__timer strong { color: var(--ink); font: 18px var(--mono); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.map__timer .timer-bonus { color: #80653d; font: 7px var(--mono); letter-spacing: .08em; }
+.map__timer .timer-bonus[hidden] { display: none; }
 .map__timer.is-urgent strong { color: #a34230; }
 .map__timer.is-expired strong { color: var(--ink-faint); }
 .canvas-wrap {
