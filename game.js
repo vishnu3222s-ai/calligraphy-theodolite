@@ -26,7 +26,11 @@
   const timeUpEyebrow = timeUpOverlay.querySelector(".time-up-overlay__eyebrow");
   const timeUpTitle = timeUpOverlay.querySelector("strong");
   const restartButton = document.querySelector("#overlay-restart-run");
+  const levelActionButton = document.querySelector("#overlay-level-action");
   const hudRestartButton = document.querySelector("#hud-restart-run");
+  const outcomeEyebrow = timeUpOverlay.querySelector(".time-up-overlay__eyebrow");
+  const outcomeTitle = document.querySelector("#survey-outcome-title");
+  const outcomeCopy = document.querySelector("#survey-outcome-copy");
   const currentLevelReadout = document.querySelector("#current-level-readout");
   const playerProgressValue = document.querySelector("#player-progress-value");
   const playerProgressTrack = document.querySelector("#player-progress-track");
@@ -138,8 +142,11 @@
     timeRemaining: initialTimeSeconds,
     timerStarted: false,
     timeExpired: false,
+    outcome: null,
     lastDisplayedSecond: initialTimeSeconds,
     keys: new Set(),
+    mouseWalking: false,
+    mouseWalkDirection: null,
     player: {
       x: 0.15,
       y: 0,
@@ -1374,6 +1381,7 @@
     if (state.level === "advanced" && !state.advancedComplete) {
       state.advancedComplete = true;
       updateTutorialDisplay();
+      endSurvey("win");
     } else if (state.tutorialStep === 1 || state.tutorialStep === 3) {
       state.tutorialStep += 1;
       state.inkTier = state.tutorialStep === 2 ? 1 : 2;
@@ -1388,6 +1396,7 @@
     } else if (state.tutorialStep === 5) {
       state.tutorialStep = tutorialLessons.length;
       updateTutorialDisplay();
+      endSurvey("win");
     }
   }
 
@@ -1409,8 +1418,8 @@
       player.coyoteTime = 0;
       playGameSound("jump");
     }
-    const movingLeft = state.keys.has("left");
-    const movingRight = state.keys.has("right");
+    const movingLeft = state.keys.has("left") || state.mouseWalkDirection === "left";
+    const movingRight = state.keys.has("right") || state.mouseWalkDirection === "right";
     const direction = Number(movingRight) - Number(movingLeft);
     const horizontalSpeed = player.grounded
       ? horizontalSpeedPerCanvasWidth
@@ -1785,29 +1794,51 @@
   function endSurvey(reason) {
     state.timeExpired = true;
     state.timerStarted = false;
+    state.outcome = reason === "win" ? "win" : "loss";
     state.keys.clear();
+    state.mouseWalking = false;
+    state.mouseWalkDirection = null;
     state.player.vx = 0;
     state.player.vy = 0;
     state.currentStroke = null;
     state.isDrawing = false;
-    mapTimer.classList.add("is-expired");
     timerBonusReadout.hidden = true;
+    timeUpOverlay.classList.toggle("is-win", state.outcome === "win");
+    levelActionButton.hidden = state.outcome !== "win";
 
-    if (reason === "alignment") {
-      timeUpEyebrow.textContent = "ALIGNMENT OPPORTUNITIES SPENT";
-      timeUpTitle.textContent = "Three sight holds were lost.";
+    if (state.outcome === "win") {
+      outcomeEyebrow.textContent = state.level === "advanced"
+        ? "THE SPLIT CHASM · SURVEY COMPLETE"
+        : "THE WESTERN REACH · TRAINING COMPLETE";
+      outcomeTitle.textContent = state.level === "advanced"
+        ? "A difficult crossing, beautifully measured."
+        : "The field is yours.";
+      outcomeCopy.textContent = state.level === "advanced"
+        ? "You solved the paired sights and crossed the split chasm. Your survey is complete."
+        : "You aligned the sights, crossed the ink tides, and completed your first survey.";
+      restartButton.textContent = "Play this level again";
+      levelActionButton.textContent = state.level === "advanced" ? "Return to tutorial" : "Play advanced level";
+      viaductStatus.textContent = "Survey complete · the field is yours.";
+    } else if (reason === "alignment") {
+      mapTimer.classList.add("is-expired");
+      outcomeEyebrow.textContent = "ALIGNMENT OPPORTUNITIES SPENT";
+      outcomeTitle.textContent = "Three sight holds were lost.";
+      outcomeCopy.textContent = "Reset the advanced survey and take another careful bearing.";
       restartButton.textContent = "Retry advanced survey";
       viaductStatus.textContent = "Three failed holds ended this survey.";
     } else {
       timerReadout.textContent = "00:00";
-      timeUpEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
-      timeUpTitle.textContent = "Time to gather your instruments.";
-      restartButton.textContent = "Begin a new survey";
+      mapTimer.classList.add("is-expired");
+      outcomeEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
+      outcomeTitle.textContent = "Time to gather your instruments.";
+      outcomeCopy.textContent = "The field window has closed. Start again and keep your bearing steady.";
+      restartButton.textContent = "Try this level again";
       viaductStatus.textContent = "Survey window closed.";
     }
 
     mapTimer.classList.remove("is-urgent");
     timeUpOverlay.hidden = false;
+    restartButton.focus();
     updateAlignmentOpportunities();
   }
 
@@ -2020,8 +2051,11 @@
     state.timeRemaining = surveyTime;
     state.timerStarted = false;
     state.timeExpired = false;
+    state.outcome = null;
     state.lastDisplayedSecond = surveyTime;
     state.keys.clear();
+    state.mouseWalking = false;
+    state.mouseWalkDirection = null;
     state.pointer = { x: 0.72, y: 0.43 };
     state.strokes = [];
     state.currentStroke = null;
@@ -2062,8 +2096,12 @@
     mapTimer.classList.remove("is-urgent", "is-expired");
     renderTimer(surveyTime);
     timeUpEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
-    timeUpTitle.textContent = "Time to gather your instruments.";
+    outcomeEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
+    outcomeTitle.textContent = "Time to gather your instruments.";
+    outcomeCopy.textContent = "The field window has closed. Your next survey is ready when you are.";
     restartButton.textContent = "Begin a new survey";
+    levelActionButton.hidden = true;
+    timeUpOverlay.classList.remove("is-win");
     timeUpOverlay.hidden = true;
     alignmentProgress.setAttribute("aria-valuenow", "0");
     alignmentProgressFill.style.width = "0";
@@ -2142,6 +2180,9 @@
     }
   });
   restartButton.addEventListener("click", () => restartRun());
+  levelActionButton.addEventListener("click", () => {
+    restartRun(state.level === "advanced" ? "tutorial" : "advanced");
+  });
   hudRestartButton.addEventListener("click", () => restartRun());
   advancedLevelButton.addEventListener("click", () => restartRun("advanced"));
   tutorialLevelButton.addEventListener("click", () => restartRun("tutorial"));
@@ -2149,11 +2190,12 @@
   lowerLaneButton.addEventListener("click", () => selectAdvancedLane("lower"));
 
   window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyR") {
+      event.preventDefault();
+      restartRun();
+      return;
+    }
     if (state.timeExpired) {
-      if (event.code === "KeyR") {
-        event.preventDefault();
-        restartRun();
-      }
       return;
     }
     const movementKeys = {
@@ -2177,7 +2219,11 @@
     if (event.code === "ArrowLeft" || event.code === "KeyA") state.keys.delete("left");
     if (event.code === "ArrowRight" || event.code === "KeyD") state.keys.delete("right");
   });
-  window.addEventListener("blur", () => state.keys.clear());
+  window.addEventListener("blur", () => {
+    state.keys.clear();
+    state.mouseWalking = false;
+    state.mouseWalkDirection = null;
+  });
   bindMovementButton(leftButton, "left");
   bindMovementButton(rightButton, "right");
   jumpButton.addEventListener("pointerdown", (event) => {
@@ -2187,6 +2233,15 @@
 
   canvas.addEventListener("pointermove", (event) => {
     if (state.timeExpired) return;
+    if (state.mouseWalking) {
+      const position = pointerPosition(event);
+      const distance = position.x - state.player.x;
+      state.mouseWalkDirection = Math.abs(distance) < characterSize().width / state.width
+        ? null
+        : distance < 0 ? "left" : "right";
+      drawScene();
+      return;
+    }
     startTimer();
     state.pointer = pointerPosition(event);
     updateBearing();
@@ -2196,6 +2251,20 @@
 
   canvas.addEventListener("pointerdown", (event) => {
     if (state.timeExpired) return;
+    if (event.button === 2) {
+      event.preventDefault();
+      jump();
+      return;
+    }
+    if (event.button === 0 && event.pointerType === "mouse" && event.shiftKey) {
+      event.preventDefault();
+      startTimer();
+      state.mouseWalking = true;
+      canvas.setPointerCapture(event.pointerId);
+      const position = pointerPosition(event);
+      state.mouseWalkDirection = position.x < state.player.x ? "left" : "right";
+      return;
+    }
     startTimer();
     state.pointer = pointerPosition(event);
     if (state.tool === "ink") {
@@ -2207,6 +2276,8 @@
   });
 
   canvas.addEventListener("pointerup", () => {
+    state.mouseWalking = false;
+    state.mouseWalkDirection = null;
     if (!state.isDrawing || !state.currentStroke) return;
     if (state.currentStroke.length > 1) state.strokes.push(state.currentStroke);
     state.currentStroke = null;
@@ -2215,10 +2286,13 @@
   });
 
   canvas.addEventListener("pointercancel", () => {
+    state.mouseWalking = false;
+    state.mouseWalkDirection = null;
     state.currentStroke = null;
     state.isDrawing = false;
     drawScene();
   });
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
   sightTool.addEventListener("click", () => setTool("sight"));
   inkTool.addEventListener("click", () => setTool("ink"));

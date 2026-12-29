@@ -83,19 +83,24 @@
             </div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="survey-canvas" tabindex="0" aria-label="Interactive parchment landscape. Move the pointer to aim the sight. Use left and right arrows or A and D to walk, and Space, W, or Up Arrow to jump over spreading ink, broken spans, and moving obstacles, or wait for the ink to dry. Select Ink path and drag to draw.">
+            <canvas id="survey-canvas" tabindex="0" aria-label="Interactive parchment landscape. Move the pointer to aim the sight. Use left and right arrows or A and D to walk, and Space, W, or Up Arrow to jump. With a mouse, shift-drag to walk and right-click to jump. Select Ink path and drag to draw.">
               Your browser does not support the canvas element.
             </canvas>
             <div class="canvas-caption"><span><span class="caption-dot"></span> LIVE SURVEY</span><span>ALT. 1,240 FT</span></div>
-            <div class="time-up-overlay" id="time-up-overlay" hidden>
+            <div class="time-up-overlay" id="time-up-overlay" role="dialog" aria-modal="true" aria-labelledby="survey-outcome-title" hidden>
               <span class="time-up-overlay__eyebrow">THE FIELD WINDOW HAS CLOSED</span>
-              <strong>Time to gather your instruments.</strong>
-              <button id="overlay-restart-run" type="button">Begin a new survey</button>
+              <strong id="survey-outcome-title">Time to gather your instruments.</strong>
+              <p class="time-up-overlay__copy" id="survey-outcome-copy">The field window has closed. Your next survey is ready when you are.</p>
+              <div class="time-up-overlay__actions">
+                <button id="overlay-restart-run" type="button">Restart level</button>
+                <button id="overlay-level-action" type="button" hidden>Play the next level</button>
+              </div>
             </div>
           </div>
           <div class="map__footer">
-            <span><span class="key-hint">← → / A D</span> Walk</span>
-            <span><span class="key-hint">SPACE / W</span> Jump</span>
+            <span><span class="key-hint">← → / A D</span> Walk <span class="key-hint">SHIFT + DRAG</span></span>
+            <span><span class="key-hint">SPACE / W</span> Jump <span class="key-hint">RIGHT CLICK</span></span>
+            <span><span class="key-hint">R</span> Restart</span>
             <div class="touch-controls" aria-label="Touch movement controls">
               <button class="touch-control" id="move-left" type="button" aria-label="Move left">←</button>
               <button class="touch-control" id="move-right" type="button" aria-label="Move right">→</button>
