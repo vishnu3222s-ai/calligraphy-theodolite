@@ -741,9 +741,10 @@
 
   function startGameLoop(timestamp) {
     if (!startGameLoop.previousTime) startGameLoop.previousTime = timestamp;
-    const delta = Math.min((timestamp - startGameLoop.previousTime) / 1000, 0.04);
+    const elapsed = Math.max(0, (timestamp - startGameLoop.previousTime) / 1000);
+    const delta = Math.min(elapsed, 0.04);
     startGameLoop.previousTime = timestamp;
-    updateTimer(delta);
+    updateTimer(elapsed);
     updatePlayer(delta);
     updateAlignmentChallenge(delta);
     drawScene();
