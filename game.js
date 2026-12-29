@@ -565,7 +565,7 @@
     if (state.level !== "advanced" || !state.viaductBuilt) return [];
     return [
       { center: 0.405, phaseOffset: 0, amplitude: 0.045 },
-      { center: 0.635, phaseOffset: Math.PI / 2, amplitude: 0.025 },
+      { center: 0.65, phaseOffset: Math.PI / 2, amplitude: 0.02 },
     ].map(({ center, phaseOffset, amplitude }) => {
       const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * amplitude;
       const routeHeight = bridgeHeightAt(x, getBridgePoints());
