@@ -1313,6 +1313,8 @@
     player.grounded = true;
     player.crossingOrigin = null;
     player.lastPlatform = player.x < getBridgeStart().x ? "west" : "east";
+    state.landingFeedback = { x: player.x, age: 0 };
+    playGameSound("impact");
     state.keys.clear();
 
     if (reason === "ink") {
@@ -1361,6 +1363,7 @@
       state.tutorialStep += 1;
       state.inkTier = state.tutorialStep === 2 ? 1 : 2;
       state.viaductBuilt = false;
+      state.bridgeActivation = null;
       state.alignmentHold = 0;
       state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
       inkTide.hidden = true;
@@ -1667,6 +1670,7 @@
 
     state.strokes.forEach((stroke) => line(stroke, ink, 2.2, 0.78));
     if (state.currentStroke) line(state.currentStroke, ink, 2.2, 0.78);
+    drawLandingFeedback();
     drawCharacter();
     drawSighting();
   }
@@ -1736,6 +1740,7 @@
     startGameLoop.previousTime = timestamp;
     updateTimer(elapsed);
     updateMovingObstacle(delta);
+    updateVisualEffects(delta);
     updatePlayer(delta);
     updateAlignmentChallenge(delta);
     updateHUDProgress();
@@ -1898,6 +1903,8 @@
       }
 
       state.viaductBuilt = true;
+      state.bridgeActivation = { age: 0 };
+      playGameSound("bridge");
       if (state.level === "advanced") {
         state.advancedPuzzleIndex = 3;
         state.advancedPairIndex = 0;
@@ -1993,6 +2000,8 @@
     state.alignment = { x: 0, y: 0 };
     state.alignmentHold = 0;
     state.viaductBuilt = false;
+    state.bridgeActivation = null;
+    state.landingFeedback = null;
     state.tutorialStep = 0;
     state.inkTier = 0;
     state.selectedLane = "upper";
