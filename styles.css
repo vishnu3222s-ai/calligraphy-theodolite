@@ -108,6 +108,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .map__location { display: flex; flex-direction: column; gap: 5px; }
 .map__eyebrow { color: var(--rust); font-size: 8px; }
 .map__title { font: 22px var(--serif); }
+.map__instruction { color: var(--ink-faint); font: 7px var(--mono); letter-spacing: .04em; }
 .map__coordinates { text-align: right; display: flex; flex-direction: column; gap: 5px; }
 .map__coordinates > span { color: var(--ink-faint); font-size: 8px; }
 .map__coordinates strong { font: 12px var(--mono); }
@@ -197,6 +198,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .rail__note, .ink-swatch, .rail--left .rail__rule { display: none; }
   .map { padding: 18px 15px 13px; }
   .map__title { font-size: 19px; }
+  .map__instruction { font-size: 6px; }
   .map__footer { gap: 9px; flex-wrap: wrap; }
   .touch-controls { margin-left: 0; }
   .rail--right { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-top: 1px solid var(--line); border-left: 0; }
