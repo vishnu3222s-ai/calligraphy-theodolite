@@ -206,6 +206,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .reset-button { display: flex; align-items: center; gap: 7px; padding: 8px 0; border: 0; background: none; color: var(--ink-soft); font: 8px var(--mono); cursor: pointer; white-space: nowrap; }
 .reset-button:hover { color: var(--rust); }
 .reset-button svg { width: 13px; height: 13px; }
+.tutorial-card { width: 100%; margin-top: 8px; padding: 10px 9px; display: flex; flex-direction: column; gap: 5px; border: 1px solid rgba(113, 103, 88, .3); background: rgba(245, 239, 226, .58); }
+.tutorial-card__step { color: var(--rust); font: 7px var(--mono); letter-spacing: .1em; }
+.tutorial-card__title { font: 13px var(--serif); }
+.tutorial-card__copy { color: var(--ink-soft); font: 7px/1.5 var(--mono); }
+.tutorial-card__track { display: block; height: 3px; margin-top: 2px; overflow: hidden; background: rgba(91, 75, 53, .14); }
+.tutorial-card__track > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--rust), #d4b674); transition: width 180ms ease; }
 .combo-card { width: 100%; margin-top: 3px; padding: 10px 9px; border: 1px solid rgba(156, 87, 62, .28); background: rgba(156, 87, 62, .045); }
 .combo-card__label { color: var(--rust); font: 7px var(--mono); letter-spacing: .12em; }
 .combo-card__score { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0; }
@@ -250,6 +256,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .alignment-pad { grid-template-columns: repeat(3, 23px); grid-template-rows: repeat(3, 22px); gap: 2px; }
   .alignment-control__hint { display: none; }
   .reset-button { margin-left: auto; }
+  .tutorial-card { width: auto; flex: 1 1 190px; margin-top: 0; }
   .combo-card { width: auto; flex: 1 1 150px; margin-top: 0; padding: 7px 8px; }
   .combo-card__score strong { font-size: 19px; }
   .combo-card__message { max-width: 190px; }
