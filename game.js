@@ -10,6 +10,7 @@
   const rightButton = document.querySelector("#move-right");
   const jumpButton = document.querySelector("#jump-button");
   const regionReadout = document.querySelector("#region-readout");
+  const alignmentReadout = document.querySelector("#alignment-readout");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -24,6 +25,7 @@
     strokes: [],
     currentStroke: null,
     bearing: 218 + 40 / 60,
+    alignment: { x: 0, y: 0 },
     keys: new Set(),
     player: {
       x: 0.15,
@@ -509,29 +511,59 @@
   }
 
   function drawSighting() {
-    const x = state.pointer.x * state.width;
-    const y = state.pointer.y * state.height;
-    const radius = 15;
+    const aim = getAimPosition();
+    const x = aim.x * state.width;
+    const y = aim.y * state.height;
+    const radius = 14;
     context.save();
-    context.strokeStyle = rust;
+    context.globalAlpha = state.tool === "sight" ? 0.88 : 0.42;
+    context.strokeStyle = ink;
     context.fillStyle = rust;
-    context.globalAlpha = state.tool === "sight" ? 0.82 : 0.4;
-    context.lineWidth = 1;
+    context.lineWidth = 0.85;
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
     context.stroke();
+    context.setLineDash([1, 3]);
     context.beginPath();
-    context.moveTo(x - radius - 7, y);
-    context.lineTo(x - 5, y);
-    context.moveTo(x + 5, y);
-    context.lineTo(x + radius + 7, y);
-    context.moveTo(x, y - radius - 7);
-    context.lineTo(x, y - 5);
-    context.moveTo(x, y + 5);
-    context.lineTo(x, y + radius + 7);
+    context.arc(x, y, radius + 4, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+
+    for (let tick = 0; tick < 8; tick += 1) {
+      const angle = tick * Math.PI / 4;
+      const innerRadius = tick % 2 === 0 ? radius + 5 : radius + 6;
+      const outerRadius = radius + (tick % 2 === 0 ? 9 : 8);
+      context.strokeStyle = tick % 2 === 0 ? rust : ink;
+      context.beginPath();
+      context.moveTo(x + Math.cos(angle) * innerRadius, y + Math.sin(angle) * innerRadius);
+      context.lineTo(x + Math.cos(angle) * outerRadius, y + Math.sin(angle) * outerRadius);
+      context.stroke();
+    }
+
+    context.strokeStyle = rust;
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(x - radius - 9, y);
+    context.lineTo(x - radius - 3, y);
+    context.moveTo(x + radius + 3, y);
+    context.lineTo(x + radius + 9, y);
+    context.moveTo(x, y - radius - 9);
+    context.lineTo(x, y - radius - 3);
+    context.moveTo(x, y + radius + 3);
+    context.lineTo(x, y + radius + 9);
+    context.stroke();
+
+    context.strokeStyle = ink;
+    context.lineWidth = 0.75;
+    context.beginPath();
+    context.arc(x, y, 4, 0, Math.PI * 2);
+    context.moveTo(x - 2, y);
+    context.lineTo(x + 2, y);
+    context.moveTo(x, y - 2);
+    context.lineTo(x, y + 2);
     context.stroke();
     context.beginPath();
-    context.arc(x, y, 1.7, 0, Math.PI * 2);
+    context.arc(x, y, 1.25, 0, Math.PI * 2);
     context.fill();
     context.restore();
   }
@@ -545,9 +577,24 @@
     window.requestAnimationFrame(startGameLoop);
   }
 
-  function updateBearing(point) {
-    const horizontal = point.x - 0.5;
-    const vertical = 0.5 - point.y;
+  function getAimPosition() {
+    return {
+      x: Math.max(0.02, Math.min(0.98, state.pointer.x + state.alignment.x / state.width)),
+      y: Math.max(0.02, Math.min(0.98, state.pointer.y + state.alignment.y / state.height)),
+    };
+  }
+
+  function updateAlignmentReadout() {
+    const horizontal = state.alignment.x / (state.width / 2) * 180 / Math.PI;
+    const vertical = -state.alignment.y / (state.height / 2) * 180 / Math.PI;
+    const format = (value) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}°`;
+    alignmentReadout.textContent = `H ${format(horizontal)} · V ${format(vertical)}`;
+  }
+
+  function updateBearing() {
+    const aim = getAimPosition();
+    const horizontal = aim.x - 0.5;
+    const vertical = 0.5 - aim.y;
     state.bearing = (Math.atan2(horizontal, vertical) * 180 / Math.PI + 360) % 360;
     const degrees = Math.floor(state.bearing);
     const minutes = Math.round((state.bearing - degrees) * 60);
@@ -556,6 +603,7 @@
     const formatted = `${String(adjustedDegrees).padStart(3, "0")}° ${String(adjustedMinutes).padStart(2, "0")}′`;
     bearingReadout.textContent = formatted;
     azimuthReadout.innerHTML = `${String(adjustedDegrees).padStart(3, "0")}<span>°</span><small>${String(adjustedMinutes).padStart(2, "0")}′</small>`;
+    updateAlignmentReadout();
   }
 
   function pointerPosition(event) {
@@ -588,6 +636,24 @@
     button.addEventListener("lostpointercapture", release);
   }
 
+  function nudgeAlignment(x, y) {
+    state.alignment.x = Math.max(-12, Math.min(12, state.alignment.x + x));
+    state.alignment.y = Math.max(-12, Math.min(12, state.alignment.y + y));
+    updateBearing();
+    drawScene();
+  }
+
+  document.querySelector("#align-up").addEventListener("click", () => nudgeAlignment(0, -1));
+  document.querySelector("#align-down").addEventListener("click", () => nudgeAlignment(0, 1));
+  document.querySelector("#align-left").addEventListener("click", () => nudgeAlignment(-1, 0));
+  document.querySelector("#align-right").addEventListener("click", () => nudgeAlignment(1, 0));
+  document.querySelector("#align-reset").addEventListener("click", () => {
+    state.alignment.x = 0;
+    state.alignment.y = 0;
+    updateBearing();
+    drawScene();
+  });
+
   window.addEventListener("keydown", (event) => {
     const movementKeys = {
       ArrowLeft: "left",
@@ -619,7 +685,7 @@
 
   canvas.addEventListener("pointermove", (event) => {
     state.pointer = pointerPosition(event);
-    updateBearing(state.pointer);
+    updateBearing();
     if (state.isDrawing && state.currentStroke) state.currentStroke.push(state.pointer);
     drawScene();
   });
@@ -659,6 +725,6 @@
   const initialFloor = terrainHeightAt(state.player.x);
   state.player.y = initialFloor - characterSize().height / Math.max(canvas.clientHeight, 1);
   resizeCanvas();
-  updateBearing(state.pointer);
+  updateBearing();
   window.requestAnimationFrame(startGameLoop);
 })();
