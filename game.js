@@ -63,8 +63,8 @@
       spill.lastSecond = secondsLeft;
       inkTideStatus.textContent = `INK TIDE · ${currentPhase.label} · ${String(secondsLeft).padStart(2, "0")}s`;
       inkTide.dataset.phase = spill.phase;
-      inkTideFill.style.width = `${Math.round(spill.radius / maxInkSpillRadius * 100)}%`;
     }
+    inkTideFill.style.width = `${Math.round(spill.radius / maxInkSpillRadius * 100)}%`;
   }
 
   function inkSpillBlocksPath() {
