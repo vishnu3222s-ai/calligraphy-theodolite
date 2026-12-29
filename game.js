@@ -6,6 +6,9 @@
   const sightTool = document.querySelector("#sight-tool");
   const inkTool = document.querySelector("#ink-tool");
   const clearButton = document.querySelector("#clear-button");
+  const leftButton = document.querySelector("#move-left");
+  const rightButton = document.querySelector("#move-right");
+  const jumpButton = document.querySelector("#jump-button");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -20,11 +23,22 @@
     strokes: [],
     currentStroke: null,
     bearing: 218 + 40 / 60,
+    keys: new Set(),
+    player: {
+      x: 0.15,
+      y: 0,
+      vy: 0,
+      facing: 1,
+      grounded: false,
+      walkTime: 0,
+    },
   };
 
   const paper = "#e8dfcc";
   const ink = "#493a30";
   const rust = "#9c573e";
+  const leftGround = [[0, 0.6], [0.11, 0.57], [0.2, 0.61], [0.31, 0.55], [0.4, 0.58], [0.43, 0.66]];
+  const rightGround = [[0.59, 0.57], [0.67, 0.61], [0.77, 0.55], [0.88, 0.6], [1, 0.56]];
 
   function seededNoise(seed) {
     let value = seed;
@@ -258,6 +272,119 @@
     }
   }
 
+  function characterSize() {
+    const scale = Math.max(0.72, Math.min(1.15, state.width / 560));
+    return { width: 20 * scale, height: 34 * scale, scale };
+  }
+
+  function terrainHeightAt(x) {
+    const points = x <= 0.43 ? leftGround : x >= 0.59 ? rightGround : null;
+    if (!points) return null;
+    for (let index = 1; index < points.length; index += 1) {
+      const [x2, y2] = points[index];
+      const [x1, y1] = points[index - 1];
+      if (x >= x1 && x <= x2) {
+        const progress = (x - x1) / (x2 - x1);
+        return y1 + (y2 - y1) * progress;
+      }
+    }
+    return points[points.length - 1][1];
+  }
+
+  function drawCharacter() {
+    const player = state.player;
+    const { width, height, scale } = characterSize();
+    const x = player.x * state.width;
+    const feetY = (player.y + height / state.height) * state.height;
+    const stride = player.grounded ? Math.sin(player.walkTime * 13) * 2.2 * scale : 0;
+    const bob = player.grounded && Math.abs(player.vx || 0) > 0 ? Math.abs(Math.sin(player.walkTime * 13)) * scale : 0;
+
+    context.save();
+    context.translate(x, feetY - bob);
+    context.scale(player.facing * scale, scale);
+
+    context.fillStyle = "rgba(45, 37, 29, .22)";
+    context.beginPath();
+    context.ellipse(0, 1, width * 0.78, 3.2, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.strokeStyle = "#493a30";
+    context.lineWidth = 2;
+    context.lineCap = "round";
+    context.beginPath();
+    context.moveTo(-2, -9);
+    context.lineTo(-3 + stride, -3);
+    context.moveTo(2, -9);
+    context.lineTo(3 - stride, -3);
+    context.stroke();
+    context.fillStyle = "#392f27";
+    context.beginPath();
+    context.ellipse(-3 + stride, -2.5, 3.2, 1.5, -0.12, 0, Math.PI * 2);
+    context.ellipse(3 - stride, -2.5, 3.2, 1.5, 0.12, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#876748";
+    context.strokeStyle = "#493a30";
+    context.lineWidth = 0.8;
+    context.beginPath();
+    context.moveTo(-4.5, -26);
+    context.quadraticCurveTo(-7, -21, -5, -15);
+    context.lineTo(-8, -6);
+    context.quadraticCurveTo(0, -3, 8, -7);
+    context.lineTo(5, -17);
+    context.quadraticCurveTo(7, -22, 3, -26);
+    context.closePath();
+    context.fill();
+    context.stroke();
+
+    context.fillStyle = "#a58b63";
+    context.beginPath();
+    context.moveTo(-5, -24);
+    context.quadraticCurveTo(-9, -18, -11, -13 + stride * 0.2);
+    context.lineTo(-7, -14);
+    context.lineTo(-2, -22);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = rust;
+    context.fillRect(-4.5, -25, 8.5, 2.4);
+    context.fillStyle = "#d5b987";
+    context.fillRect(-1.3, -24.8, 2.2, 2.1);
+
+    context.fillStyle = "#c69e75";
+    context.beginPath();
+    context.arc(0, -29, 4.3, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#493a30";
+    context.lineWidth = 0.7;
+    context.stroke();
+
+    context.fillStyle = "#584536";
+    context.beginPath();
+    context.ellipse(-0.2, -32, 6.1, 1.7, -0.08, Math.PI, Math.PI * 2);
+    context.fill();
+    context.beginPath();
+    context.moveTo(-4.6, -32.1);
+    context.quadraticCurveTo(-3.2, -37, 1.7, -35.2);
+    context.quadraticCurveTo(4.3, -34.5, 4.5, -32);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = "#493a30";
+    context.beginPath();
+    context.arc(1.8, -29.2, 0.55, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#d4bd91";
+    context.beginPath();
+    context.roundRect(4.2, -18, 5, 8, 1.2);
+    context.fill();
+    context.strokeStyle = "#71563d";
+    context.lineWidth = 0.7;
+    context.stroke();
+    context.restore();
+  }
+
   function drawScene() {
     const { width, height } = state;
     if (!width || !height) return;
@@ -309,6 +436,7 @@
 
     state.strokes.forEach((stroke) => line(stroke, ink, 2.2, 0.78));
     if (state.currentStroke) line(state.currentStroke, ink, 2.2, 0.78);
+    drawCharacter();
     drawSighting();
   }
 
