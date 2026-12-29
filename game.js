@@ -1263,6 +1263,7 @@
     }
 
     drawChasm();
+    if (state.level === "advanced" && !state.viaductBuilt) drawAdvancedLaneBlueprints();
     drawAlignmentTargets();
     drawCalligraphicOrnaments();
     drawFloatingScroll(0.77, 0.24, 1, -0.11, rust);
