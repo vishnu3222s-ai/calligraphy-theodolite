@@ -103,7 +103,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .ink-swatch { width: 25px; height: 25px; display: grid; place-items: center; margin-top: 13px; border: 1px solid var(--line); border-radius: 50%; }
 .ink-swatch span { width: 13px; height: 13px; border-radius: 50%; background: #493a30; }
 
-.map { min-width: 0; padding: 24px 27px 19px; display: flex; flex-direction: column; }
+.map { min-width: 0; min-height: 0; padding: 24px 27px 19px; display: flex; flex-direction: column; }
 .map__topline { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 15px; }
 .game-hud {
   display: grid;
