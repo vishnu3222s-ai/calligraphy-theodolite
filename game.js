@@ -284,14 +284,14 @@
       } else if (state.viaductBuilt) {
         tutorialStepReadout.textContent = "ALIGNMENT SOLVED · 6 / 6";
         tutorialTitle.textContent = `${advancedLanes[state.selectedLane].label.toLowerCase()} lane is live`;
-        tutorialCopy.textContent = "Cross the wide chasm on the selected split lane. The active ink spill blocks the center.";
+        tutorialCopy.textContent = "Leap the broken spans and moving ink seal, then cross the central spill on your selected lane.";
       } else {
         const target = getTargetStation();
         const pointLetter = state.advancedPairIndex === 0 ? "A" : "B";
         tutorialStepReadout.textContent = `ANCHOR ${state.advancedPuzzleIndex + 1} / 3 · POINT ${pointLetter}`;
         tutorialTitle.textContent = `Align the ${target.label.toLowerCase()}`;
         tutorialCopy.textContent = state.advancedPuzzleIndex === 0 && state.advancedPairIndex === 0
-          ? "Choose a lane, then lock sight points A and B at each of its three anchors. Earlier locks stay solved."
+          ? "Choose a lane, then lock six paired sights in 45 seconds. Three failed holds end the survey."
           : state.advancedPairIndex === 1
             ? "Point A is locked. Aim at point B and hold steady; earlier locks stay set."
             : "Both sights at the previous anchor are locked. Pair points A and B here to continue.";
@@ -1561,6 +1561,35 @@
     if (!state.timerStarted && !state.timeExpired) state.timerStarted = true;
   }
 
+  function endSurvey(reason) {
+    state.timeExpired = true;
+    state.timerStarted = false;
+    state.keys.clear();
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.currentStroke = null;
+    state.isDrawing = false;
+    mapTimer.classList.add("is-expired");
+    timerBonusReadout.hidden = true;
+
+    if (reason === "alignment") {
+      timeUpEyebrow.textContent = "ALIGNMENT OPPORTUNITIES SPENT";
+      timeUpTitle.textContent = "Three sight holds were lost.";
+      restartButton.textContent = "Retry advanced survey";
+      viaductStatus.textContent = "Three failed holds ended this survey.";
+    } else {
+      timerReadout.textContent = "00:00";
+      timeUpEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
+      timeUpTitle.textContent = "Time to gather your instruments.";
+      restartButton.textContent = "Begin a new survey";
+      viaductStatus.textContent = "Survey window closed.";
+    }
+
+    mapTimer.classList.remove("is-urgent");
+    timeUpOverlay.hidden = false;
+    updateAlignmentOpportunities();
+  }
+
   function updateTimer(delta) {
     if (!state.timerStarted || state.timeExpired) return;
     state.timeRemaining = Math.max(0, state.timeRemaining - delta);
@@ -1573,19 +1602,7 @@
     mapTimer.classList.toggle("is-urgent", state.timeRemaining <= 15);
     if (state.timeRemaining > 0) return;
 
-    state.timeExpired = true;
-    state.timerStarted = false;
-    state.keys.clear();
-    state.player.vx = 0;
-    state.player.vy = 0;
-    state.currentStroke = null;
-    state.isDrawing = false;
-    timerReadout.textContent = "00:00";
-    timerBonusReadout.hidden = true;
-    mapTimer.classList.remove("is-urgent");
-    mapTimer.classList.add("is-expired");
-    viaductStatus.textContent = "Survey window closed.";
-    timeUpOverlay.hidden = false;
+    endSurvey("time");
   }
 
   function renderTimer(displayedSecond) {
@@ -1654,6 +1671,14 @@
     if (bearingAligned && elevationAligned) {
       state.alignmentHold = Math.min(holdDuration, state.alignmentHold + delta);
     } else {
+      if (state.level === "advanced" && state.alignmentHold >= alignmentMissThreshold) {
+        state.alignmentMisses += 1;
+        updateAlignmentOpportunities();
+        if (state.alignmentMisses >= advancedAlignmentMissLimit) {
+          endSurvey("alignment");
+          return;
+        }
+      }
       state.alignmentHold = 0;
     }
 
