@@ -31,6 +31,7 @@
   const playerProgressValue = document.querySelector("#player-progress-value");
   const playerProgressTrack = document.querySelector("#player-progress-track");
   const playerProgressFill = document.querySelector("#player-progress-fill");
+  const audioToggle = document.querySelector("#audio-toggle");
   const inkTide = document.querySelector("#ink-tide");
   const inkTideStatus = document.querySelector("#ink-tide-status");
   const inkTideFill = document.querySelector("#ink-tide-fill");
@@ -128,6 +129,9 @@
     advancedComplete: false,
     alignmentMisses: 0,
     movingObstacle: { phase: 0 },
+    bridgeActivation: null,
+    landingFeedback: null,
+    soundEnabled: false,
     inkSpill: { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 },
     comboCount: 0,
     inkMarks: 0,
@@ -149,6 +153,11 @@
       crossingOrigin: null,
     },
   };
+
+  let audioContext = null;
+  let audioMasterGain = null;
+  let musicTimeout = null;
+  let musicNoteIndex = 0;
 
   const paper = "#e8dfcc";
   const ink = "#493a30";
