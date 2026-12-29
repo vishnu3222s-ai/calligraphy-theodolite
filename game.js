@@ -1559,7 +1559,16 @@
     button.addEventListener("lostpointercapture", release);
   }
 
-  function restartRun() {
+  function selectAdvancedLane(lane) {
+    if (state.level !== "advanced" || state.viaductBuilt || state.advancedPuzzleIndex > 0 || state.timeExpired) return;
+    state.selectedLane = lane;
+    updateTutorialDisplay();
+    updateAlignmentChallenge(0);
+    drawScene();
+  }
+
+  function restartRun(level = state.level) {
+    state.level = level;
     state.timeRemaining = initialTimeSeconds;
     state.timerStarted = false;
     state.timeExpired = false;
@@ -1574,20 +1583,23 @@
     state.viaductBuilt = false;
     state.tutorialStep = 0;
     state.inkTier = 0;
+    state.selectedLane = "upper";
+    state.advancedPuzzleIndex = 0;
+    state.advancedComplete = false;
     state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
     inkTide.hidden = true;
     inkTideStatus.textContent = "";
     inkTideFill.style.width = "0";
     state.comboCount = 0;
     state.inkMarks = 0;
-    state.player.x = 0.15;
+    state.player.x = level === "advanced" ? 0.12 : 0.15;
     state.player.y = terrainHeightAt(state.player.x) - characterSize().height / state.height;
     state.player.vx = 0;
     state.player.vy = 0;
     state.player.facing = 1;
     state.player.grounded = true;
     state.player.walkTime = 0;
-    state.player.checkpointX = 0.15;
+    state.player.checkpointX = state.player.x;
     state.player.lastPlatform = "west";
     state.player.crossingOrigin = null;
     timerReadout.textContent = "01:00";
@@ -1597,7 +1609,9 @@
     timeUpOverlay.hidden = true;
     alignmentProgress.setAttribute("aria-valuenow", "0");
     alignmentProgressFill.style.width = "0";
-    regionReadout.textContent = "WESTERN RIDGE";
+    updateRegionReadout(state.player.x);
+    mapLocationLabel.textContent = level === "advanced" ? "THE SPLIT CHASM" : "THE WESTERN REACH";
+    mapTitle.textContent = level === "advanced" ? "Three locks, two routes" : "A study in elevation";
     updateComboDisplay("Cross both ridges cleanly to build a streak.");
     updateTutorialDisplay();
     updateBearing();
@@ -1627,7 +1641,11 @@
     updateBearing();
     drawScene();
   });
-  restartButton.addEventListener("click", restartRun);
+  restartButton.addEventListener("click", () => restartRun());
+  advancedLevelButton.addEventListener("click", () => restartRun("advanced"));
+  tutorialLevelButton.addEventListener("click", () => restartRun("tutorial"));
+  upperLaneButton.addEventListener("click", () => selectAdvancedLane("upper"));
+  lowerLaneButton.addEventListener("click", () => selectAdvancedLane("lower"));
 
   window.addEventListener("keydown", (event) => {
     if (state.timeExpired) {
