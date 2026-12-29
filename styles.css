@@ -30,6 +30,7 @@ body {
 button, a { color: inherit; }
 button { font: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-offset: 4px; }
+#survey-canvas:focus-visible { outline: 2px solid var(--rust); outline-offset: -3px; }
 
 .studio {
   width: min(1512px, 100%);

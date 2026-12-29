@@ -38,7 +38,7 @@
   const paper = "#e8dfcc";
   const ink = "#493a30";
   const rust = "#9c573e";
-  const leftGround = [[0, 0.6], [0.11, 0.57], [0.2, 0.61], [0.31, 0.55], [0.4, 0.58], [0.43, 0.66]];
+  const leftGround = [[0, 0.6], [0.11, 0.57], [0.2, 0.61], [0.31, 0.55], [0.4, 0.58]];
   const rightGround = [[0.59, 0.57], [0.67, 0.61], [0.77, 0.55], [0.88, 0.6], [1, 0.56]];
 
   function seededNoise(seed) {
@@ -279,7 +279,7 @@
   }
 
   function terrainHeightAt(x) {
-    const points = x <= 0.43 ? leftGround : x >= 0.59 ? rightGround : null;
+    const points = x <= 0.4 ? leftGround : x >= 0.59 ? rightGround : null;
     if (!points) return null;
     for (let index = 1; index < points.length; index += 1) {
       const [x2, y2] = points[index];
