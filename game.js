@@ -14,6 +14,9 @@
   const viaductStatus = document.querySelector("#viaduct-status");
   const alignmentProgress = document.querySelector("#alignment-progress");
   const alignmentProgressFill = document.querySelector("#alignment-progress-fill");
+  const comboCountReadout = document.querySelector("#combo-count");
+  const inkMarksReadout = document.querySelector("#ink-marks");
+  const comboMessage = document.querySelector("#combo-message");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -31,6 +34,8 @@
     alignment: { x: 0, y: 0 },
     alignmentHold: 0,
     viaductBuilt: false,
+    comboCount: 0,
+    inkMarks: 0,
     keys: new Set(),
     player: {
       x: 0.15,
@@ -41,6 +46,8 @@
       grounded: true,
       walkTime: 0,
       checkpointX: 0.15,
+      lastPlatform: "west",
+      crossingOrigin: null,
     },
   };
 
@@ -411,6 +418,21 @@
     player.grounded = false;
   }
 
+  function updateComboDisplay(message) {
+    comboCountReadout.textContent = `×${state.comboCount}`;
+    inkMarksReadout.textContent = `${state.inkMarks.toLocaleString()} INK`;
+    comboMessage.textContent = message;
+  }
+
+  function completePlatformCrossing(destination) {
+    state.comboCount += 1;
+    const earnedMarks = state.comboCount * 10;
+    state.inkMarks += earnedMarks;
+    updateComboDisplay(`Clean crossing · +${earnedMarks} ink marks.`);
+    state.player.lastPlatform = destination;
+    state.player.crossingOrigin = null;
+  }
+
   function updatePlayer(delta) {
     const player = state.player;
     const { height } = characterSize();
@@ -466,6 +488,27 @@
       player.vy = 0;
       player.grounded = true;
       state.keys.clear();
+      player.crossingOrigin = null;
+      player.lastPlatform = player.checkpointX <= viaductStart.x ? "west" : "east";
+      if (state.comboCount > 0) {
+        state.comboCount = 0;
+        updateComboDisplay("Streak broken by a fall · ink marks kept.");
+      }
+    }
+
+    if (state.viaductBuilt && player.x > viaductStart.x && player.x < farStation.x && player.crossingOrigin === null) {
+      player.crossingOrigin = player.lastPlatform;
+    }
+    if (player.grounded) {
+      const destination = player.x <= viaductStart.x ? "west" : player.x >= farStation.x ? "east" : null;
+      if (destination) {
+        if (state.viaductBuilt && player.crossingOrigin && player.crossingOrigin !== destination) {
+          completePlatformCrossing(destination);
+        } else {
+          player.lastPlatform = destination;
+          player.crossingOrigin = null;
+        }
+      }
     }
     const region = player.x < 0.24
       ? "WESTERN RIDGE"
