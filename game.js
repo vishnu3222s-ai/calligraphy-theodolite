@@ -12,6 +12,8 @@
   const regionReadout = document.querySelector("#region-readout");
   const alignmentReadout = document.querySelector("#alignment-readout");
   const viaductStatus = document.querySelector("#viaduct-status");
+  const mapLocationLabel = document.querySelector("#map-location-label");
+  const mapTitle = document.querySelector("#map-title");
   const alignmentProgress = document.querySelector("#alignment-progress");
   const alignmentProgressFill = document.querySelector("#alignment-progress-fill");
   const comboCountReadout = document.querySelector("#combo-count");
