@@ -1006,6 +1006,7 @@
 
   function drawViaduct() {
     if (!state.viaductBuilt) return;
+    const reveal = bridgeRevealProgress();
     if (state.level === "advanced") {
       const activePoints = getBridgePoints();
       const inactiveLane = state.selectedLane === "upper" ? "lower" : "upper";
@@ -1025,6 +1026,11 @@
       context.stroke();
       context.setLineDash([]);
 
+      const revealX = (advancedStart.x + (advancedEnd.x - advancedStart.x) * reveal) * state.width;
+      context.save();
+      context.beginPath();
+      context.rect(0, 0, revealX, state.height);
+      context.clip();
       context.lineCap = "round";
       context.shadowColor = "rgba(241, 197, 112, .95)";
       context.shadowBlur = 12;
@@ -1040,10 +1046,13 @@
       context.strokeStyle = "rgba(105, 75, 43, .82)";
       context.lineWidth = 1;
       const relay = activePoints[1];
-      context.beginPath();
-      context.moveTo(relay.x * state.width, relay.y * state.height - 5);
-      context.lineTo(relay.x * state.width, relay.y * state.height + 5);
-      context.stroke();
+      if (relay.x * state.width <= revealX) {
+        context.beginPath();
+        context.moveTo(relay.x * state.width, relay.y * state.height - 5);
+        context.lineTo(relay.x * state.width, relay.y * state.height + 5);
+        context.stroke();
+      }
+      context.restore();
       context.restore();
       drawAdvancedSteppingPlatforms();
       return;
@@ -1053,6 +1062,8 @@
     const endX = state.width * farStation.x;
     const startY = state.height * viaductStart.y;
     const endY = state.height * farStation.y;
+    const revealEndX = startX + (endX - startX) * reveal;
+    const revealEndY = startY + (endY - startY) * reveal;
 
     context.save();
     context.lineCap = "round";
@@ -1062,7 +1073,7 @@
     context.lineWidth = 6;
     context.beginPath();
     context.moveTo(startX, startY);
-    context.lineTo(endX, endY);
+    context.lineTo(revealEndX, revealEndY);
     context.stroke();
 
     context.shadowBlur = 0;
@@ -1070,20 +1081,21 @@
     context.lineWidth = 2.2;
     context.beginPath();
     context.moveTo(startX, startY);
-    context.lineTo(endX, endY);
+    context.lineTo(revealEndX, revealEndY);
     context.stroke();
 
     context.strokeStyle = "rgba(255, 246, 216, .92)";
     context.lineWidth = 0.8;
     context.beginPath();
     context.moveTo(startX, startY - 2);
-    context.lineTo(endX, endY - 2);
+    context.lineTo(revealEndX, revealEndY - 2);
     context.stroke();
 
     context.strokeStyle = "rgba(105, 75, 43, .82)";
     context.lineWidth = 0.8;
     for (let index = 1; index < 6; index += 1) {
       const progress = index / 6;
+      if (progress > reveal) continue;
       const x = startX + (endX - startX) * progress;
       const y = startY + (endY - startY) * progress;
       context.beginPath();
@@ -1092,13 +1104,21 @@
       context.stroke();
     }
 
-    [startX, endX].forEach((x, index) => {
-      const y = index === 0 ? startY : endY;
-      context.fillStyle = "#fff1c8";
+    context.fillStyle = "#fff1c8";
+    context.beginPath();
+    context.arc(startX, startY, 2.6, 0, Math.PI * 2);
+    context.fill();
+    if (reveal >= 1) {
       context.beginPath();
-      context.arc(x, y, 2.6, 0, Math.PI * 2);
+      context.arc(endX, endY, 2.6, 0, Math.PI * 2);
       context.fill();
-    });
+    } else {
+      context.shadowColor = "rgba(255, 230, 173, .9)";
+      context.shadowBlur = 10;
+      context.beginPath();
+      context.arc(revealEndX, revealEndY, 2.3, 0, Math.PI * 2);
+      context.fill();
+    }
     context.restore();
   }
 
