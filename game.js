@@ -563,10 +563,10 @@
   function getMovingObstacles() {
     if (state.level !== "advanced" || !state.viaductBuilt) return [];
     return [
-      { center: 0.405, phaseOffset: 0 },
-      { center: 0.595, phaseOffset: Math.PI / 2 },
-    ].map(({ center, phaseOffset }) => {
-      const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * 0.045;
+      { center: 0.405, phaseOffset: 0, amplitude: 0.045 },
+      { center: 0.635, phaseOffset: Math.PI / 2, amplitude: 0.025 },
+    ].map(({ center, phaseOffset, amplitude }) => {
+      const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * amplitude;
       const routeHeight = bridgeHeightAt(x, getBridgePoints());
       return routeHeight === null ? null : {
         x,
