@@ -35,7 +35,7 @@
       vx: 0,
       vy: 0,
       facing: 1,
-      grounded: false,
+      grounded: true,
       walkTime: 0,
       checkpointX: 0.15,
     },
@@ -844,9 +844,10 @@
     drawScene();
   });
   window.addEventListener("resize", resizeCanvas);
-  const initialFloor = terrainHeightAt(state.player.x);
-  state.player.y = initialFloor - characterSize().height / Math.max(canvas.clientHeight, 1);
   resizeCanvas();
+  const initialFloor = terrainHeightAt(state.player.x);
+  state.player.y = initialFloor - characterSize().height / state.height;
+  drawScene();
   updateBearing();
   window.requestAnimationFrame(startGameLoop);
 })();
