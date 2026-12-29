@@ -1792,11 +1792,12 @@
   }
 
   function restartRun(level = state.level) {
+    const surveyTime = level === "advanced" ? advancedTimeSeconds : initialTimeSeconds;
     state.level = level;
-    state.timeRemaining = initialTimeSeconds;
+    state.timeRemaining = surveyTime;
     state.timerStarted = false;
     state.timeExpired = false;
-    state.lastDisplayedSecond = initialTimeSeconds;
+    state.lastDisplayedSecond = surveyTime;
     state.keys.clear();
     state.pointer = { x: 0.72, y: 0.43 };
     state.strokes = [];
@@ -1811,6 +1812,8 @@
     state.advancedPuzzleIndex = 0;
     state.advancedPairIndex = 0;
     state.advancedComplete = false;
+    state.alignmentMisses = 0;
+    state.movingObstacle.phase = 0;
     state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
     inkTide.hidden = true;
     inkTideStatus.textContent = "";
@@ -1827,16 +1830,19 @@
     state.player.checkpointX = state.player.x;
     state.player.lastPlatform = "west";
     state.player.crossingOrigin = null;
-    timerReadout.textContent = "01:00";
     timerBonusReadout.textContent = "";
     timerBonusReadout.hidden = true;
     mapTimer.classList.remove("is-urgent", "is-expired");
+    renderTimer(surveyTime);
+    timeUpEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
+    timeUpTitle.textContent = "Time to gather your instruments.";
+    restartButton.textContent = "Begin a new survey";
     timeUpOverlay.hidden = true;
     alignmentProgress.setAttribute("aria-valuenow", "0");
     alignmentProgressFill.style.width = "0";
     updateRegionReadout(state.player.x);
     mapLocationLabel.textContent = level === "advanced" ? "THE SPLIT CHASM" : "THE WESTERN REACH";
-    mapTitle.textContent = level === "advanced" ? "Paired sights, two routes" : "A study in elevation";
+    mapTitle.textContent = level === "advanced" ? "Narrow window, broken viaduct" : "A study in elevation";
     updateComboDisplay("Cross both ridges cleanly to build a streak.");
     updateTutorialDisplay();
     updateBearing();
