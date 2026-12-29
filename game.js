@@ -511,7 +511,7 @@
 
   function characterSize() {
     const scale = Math.max(0.72, Math.min(1.15, state.width / 560));
-    return { width: 20 * scale, height: 34 * scale, scale };
+    return { width: 22 * scale, height: 37 * scale, scale };
   }
 
   function terrainHeightAt(x) {
