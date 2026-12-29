@@ -123,6 +123,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   pointer-events: none;
 }
 .canvas-caption > span:first-child { display: flex; align-items: center; gap: 7px; }
+.canvas-caption > #region-readout { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 .caption-dot { width: 5px; height: 5px; }
 .map__footer { display: flex; align-items: center; gap: 23px; padding-top: 13px; color: var(--ink-faint); font-size: 8px; letter-spacing: .07em; }
 .key-hint { display: inline-block; margin-right: 5px; padding: 3px 4px; border: 1px solid var(--line); color: var(--ink-soft); font-size: 7px; }
