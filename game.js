@@ -532,6 +532,103 @@
     return points[points.length - 1][1];
   }
 
+  function surfaceHeightUnderPlayer(x, halfWidth) {
+    const left = Math.max(0, x - halfWidth);
+    const right = Math.min(1, x + halfWidth);
+    const samples = [left, x, right];
+    [...leftGround, ...rightGround].forEach(([pointX]) => {
+      if (pointX >= left && pointX <= right) samples.push(pointX);
+    });
+    [viaductStart.x, farStation.x].forEach((pointX) => {
+      if (pointX >= left && pointX <= right) samples.push(pointX);
+    });
+
+    let highestSurface = null;
+    samples.forEach((sampleX) => {
+      const surface = terrainHeightAt(sampleX);
+      if (surface !== null && (highestSurface === null || surface < highestSurface)) {
+        highestSurface = surface;
+      }
+    });
+    return highestSurface;
+  }
+
+  function inkSpillEllipse() {
+    if (!inkSpillBlocksPath()) return null;
+    return {
+      x: inkSpillCenter,
+      y: terrainHeightAt(inkSpillCenter) - 1 / state.height,
+      radiusX: state.inkSpill.radius,
+      radiusY: (5 + Math.min(7, state.inkSpill.radius * 100)) / state.height,
+    };
+  }
+
+  function playerOverlapsInkSpill(x, y, halfWidth, height, spill) {
+    if (!spill) return false;
+    const nearestX = Math.max(x - halfWidth, Math.min(spill.x, x + halfWidth));
+    const nearestY = Math.max(y, Math.min(spill.y, y + height));
+    const offsetX = (nearestX - spill.x) / spill.radiusX;
+    const offsetY = (nearestY - spill.y) / spill.radiusY;
+    return offsetX * offsetX + offsetY * offsetY <= 1;
+  }
+
+  function sweptPlayerHitsInkSpill(startX, startY, endX, endY, halfWidth, height, spill) {
+    if (!spill) return false;
+    const radiusX = spill.radiusX + halfWidth;
+    const radiusY = spill.radiusY + height / 2;
+    const startCenterY = startY + height / 2;
+    const endCenterY = endY + height / 2;
+    const originX = (startX - spill.x) / radiusX;
+    const originY = (startCenterY - spill.y) / radiusY;
+    const velocityX = (endX - startX) / radiusX;
+    const velocityY = (endCenterY - startCenterY) / radiusY;
+    const quadratic = velocityX * velocityX + velocityY * velocityY;
+    const linear = 2 * (originX * velocityX + originY * velocityY);
+    const constant = originX * originX + originY * originY - 1;
+    if (constant <= 0) return true;
+    if (quadratic === 0) return false;
+
+    const discriminant = linear * linear - 4 * quadratic * constant;
+    if (discriminant < 0) return false;
+    const firstContact = (-linear - Math.sqrt(discriminant)) / (2 * quadratic);
+    const lastContact = (-linear + Math.sqrt(discriminant)) / (2 * quadratic);
+    return lastContact >= 0 && firstContact <= 1;
+  }
+
+  function updateRegionReadout(x) {
+    const region = x < 0.24
+      ? "WESTERN RIDGE"
+      : x < 0.4
+        ? "CHASM EDGE"
+        : x < 0.59
+          ? state.viaductBuilt ? "THE VIADUCT" : "THE CHASM"
+          : "EASTERN RIDGE";
+    if (regionReadout.textContent !== region) regionReadout.textContent = region;
+  }
+
+  function returnPlayerToCheckpoint(normalizedHeight, reason) {
+    const player = state.player;
+    const halfWidth = characterSize().width / state.width / 2;
+    player.x = Math.max(halfWidth, Math.min(1 - halfWidth, player.checkpointX));
+    const checkpointFloor = terrainHeightAt(player.x);
+    player.y = checkpointFloor - normalizedHeight;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = true;
+    player.crossingOrigin = null;
+    player.lastPlatform = player.x <= viaductStart.x ? "west" : "east";
+    state.keys.clear();
+
+    if (reason === "ink") {
+      state.comboCount = 0;
+      updateComboDisplay("Caught by the ink spill · streak broken; ink kept.");
+    } else if (state.comboCount > 0) {
+      state.comboCount = 0;
+      updateComboDisplay("Streak broken by a fall · ink marks kept.");
+    }
+    updateRegionReadout(player.x);
+  }
+
   function jump() {
     const player = state.player;
     if (state.timeExpired || !player.grounded) return;
@@ -560,61 +657,96 @@
   function updatePlayer(delta) {
     if (state.timeExpired) return;
     const player = state.player;
-    const { height } = characterSize();
-    const normalizedHeight = height / state.height;
+    const size = characterSize();
+    const normalizedWidth = size.width / state.width;
+    const halfWidth = normalizedWidth / 2;
+    const normalizedHeight = size.height / state.height;
     const movingLeft = state.keys.has("left");
     const movingRight = state.keys.has("right");
     const direction = Number(movingRight) - Number(movingLeft);
     player.vx = direction * 210;
     if (direction) player.facing = direction;
 
-    if (player.grounded) {
-      const currentFloor = terrainHeightAt(player.x);
-      if (currentFloor !== null) player.y = currentFloor - normalizedHeight;
+    let wasGrounded = player.grounded;
+    if (wasGrounded) {
+      const currentFloor = surfaceHeightUnderPlayer(player.x, halfWidth);
+      if (currentFloor !== null) {
+        player.y = currentFloor - normalizedHeight;
+      } else {
+        wasGrounded = false;
+        player.grounded = false;
+      }
     }
 
     const previousX = player.x;
     const previousY = player.y;
-    let nextX = Math.max(0.018, Math.min(0.982, player.x + player.vx * delta / state.width));
-    let floor = terrainHeightAt(nextX);
-    const playerHalfWidth = characterSize().width / state.width * 0.45;
-    const spillBlocking = inkSpillBlocksPath();
-    const spillLeft = inkSpillCenter - state.inkSpill.radius - playerHalfWidth - 0.004;
-    const spillRight = inkSpillCenter + state.inkSpill.radius + playerHalfWidth + 0.004;
-    if (spillBlocking && player.grounded
-      && nextX + playerHalfWidth >= inkSpillCenter - state.inkSpill.radius
-      && nextX - playerHalfWidth <= inkSpillCenter + state.inkSpill.radius) {
-      const retreatLeft = previousX < inkSpillCenter || (previousX === inkSpillCenter && direction >= 0);
-      nextX = retreatLeft ? spillLeft : spillRight;
-      player.vx = 0;
-      if (direction > 0) state.keys.delete("right");
-      if (direction < 0) state.keys.delete("left");
-    }
-    if (spillBlocking && !player.grounded
-      && nextX + playerHalfWidth >= inkSpillCenter - state.inkSpill.radius
-      && nextX - playerHalfWidth <= inkSpillCenter + state.inkSpill.radius) {
-      floor = null;
-    }
-    if (!player.grounded && floor !== null && player.y + normalizedHeight > floor + 0.025) {
-      nextX = previousX;
-      floor = terrainHeightAt(nextX);
-    }
-    player.x = nextX;
+    const minX = halfWidth;
+    const maxX = 1 - halfWidth;
+    let nextX = Math.max(minX, Math.min(maxX, player.x + player.vx * delta / state.width));
+    let support = surfaceHeightUnderPlayer(nextX, halfWidth);
+    let nextY = player.y;
+    let nextVelocityY = player.vy;
+    const spill = inkSpillEllipse();
 
-    if (player.grounded && floor !== null) {
-      player.y = floor - normalizedHeight;
-      player.vy = 0;
-    } else {
-      player.grounded = false;
-      player.vy += 1050 * delta;
-      const nextY = player.y + player.vy * delta / state.height;
-      if (floor !== null && player.vy >= 0 && nextY + normalizedHeight >= floor && previousY + normalizedHeight <= floor + 0.02) {
-        player.y = floor - normalizedHeight;
-        player.vy = 0;
+    if (wasGrounded && support !== null) {
+      nextY = support - normalizedHeight;
+      if (playerOverlapsInkSpill(nextX, nextY, halfWidth, normalizedHeight, spill)) {
+        const retreatLeft = previousX < inkSpillCenter
+          || (previousX === inkSpillCenter && direction >= 0);
+        const clearance = spill.radiusX + halfWidth + 0.002;
+        nextX = Math.max(minX, Math.min(maxX, inkSpillCenter + (retreatLeft ? -clearance : clearance)));
+        support = surfaceHeightUnderPlayer(nextX, halfWidth);
+        if (support !== null) nextY = support - normalizedHeight;
+        player.vx = 0;
+        if (direction > 0) state.keys.delete("right");
+        if (direction < 0) state.keys.delete("left");
+      }
+      if (support !== null) {
+        player.grounded = true;
+        nextVelocityY = 0;
+      } else {
+        wasGrounded = false;
+      }
+    }
+
+    if (!wasGrounded) {
+      nextVelocityY += 1050 * delta;
+      nextY = player.y + nextVelocityY * delta / state.height;
+      if (nextY < 0) {
+        nextY = 0;
+        nextVelocityY = Math.max(0, nextVelocityY);
+      }
+
+      if (sweptPlayerHitsInkSpill(previousX, previousY, nextX, nextY, halfWidth, normalizedHeight, spill)) {
+        returnPlayerToCheckpoint(normalizedHeight, "ink");
+        return;
+      }
+
+      support = surfaceHeightUnderPlayer(nextX, halfWidth);
+      const previousBottom = previousY + normalizedHeight;
+      const nextBottom = nextY + normalizedHeight;
+      if (nextVelocityY >= 0 && support !== null
+        && previousBottom <= support + 0.002 && nextBottom >= support) {
+        nextY = support - normalizedHeight;
+        nextVelocityY = 0;
         player.grounded = true;
       } else {
-        player.y = nextY;
+        player.grounded = false;
       }
+    }
+
+    player.x = nextX;
+    player.y = nextY;
+    player.vy = nextVelocityY;
+    if (player.y >= 1) {
+      returnPlayerToCheckpoint(normalizedHeight, "fall");
+      return;
+    }
+
+    if (player.grounded) {
+      player.vy = 0;
+    } else {
+      player.vx = direction * 210;
     }
 
     if (player.grounded && player.vx !== 0) player.walkTime += delta;
@@ -623,22 +755,6 @@
     } else if (player.grounded && player.x >= 0.59) {
       player.checkpointX = Math.max(player.x, 0.62);
     }
-    if (player.y > 1.08) {
-      const spawnFloor = terrainHeightAt(player.checkpointX);
-      player.x = player.checkpointX;
-      player.y = spawnFloor - normalizedHeight;
-      player.vx = 0;
-      player.vy = 0;
-      player.grounded = true;
-      state.keys.clear();
-      player.crossingOrigin = null;
-      player.lastPlatform = player.checkpointX <= viaductStart.x ? "west" : "east";
-      if (state.comboCount > 0) {
-        state.comboCount = 0;
-        updateComboDisplay("Streak broken by a fall · ink marks kept.");
-      }
-    }
-
     if (state.viaductBuilt && player.x > viaductStart.x && player.x < farStation.x && player.crossingOrigin === null) {
       player.crossingOrigin = player.lastPlatform;
     }
@@ -653,14 +769,7 @@
         }
       }
     }
-    const region = player.x < 0.24
-      ? "WESTERN RIDGE"
-      : player.x < 0.4
-        ? "CHASM EDGE"
-        : player.x < 0.59
-          ? state.viaductBuilt ? "THE VIADUCT" : "THE CHASM"
-          : "EASTERN RIDGE";
-    if (regionReadout.textContent !== region) regionReadout.textContent = region;
+    updateRegionReadout(player.x);
   }
 
   function drawCharacter() {
