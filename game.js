@@ -261,6 +261,7 @@
   };
   const alignmentHoldDuration = 1.1;
   const horizontalSpeedPerCanvasWidth = 0.25;
+  const airSpeedPerCanvasWidth = 0.3;
   const jumpImpulsePerCanvasHeight = 500 / 440;
   const gravityPerCanvasHeight = 1050 / 440;
   const jumpBufferDuration = 0.12;
@@ -564,8 +565,8 @@
   function getMovingObstacles() {
     if (state.level !== "advanced" || !state.viaductBuilt) return [];
     return [
-      { center: 0.405, phaseOffset: 0, amplitude: 0.045 },
-      { center: 0.65, phaseOffset: Math.PI / 2, amplitude: 0.02 },
+      { center: 0.447, phaseOffset: 0, amplitude: 0.012 },
+      { center: 0.685, phaseOffset: Math.PI / 2, amplitude: 0.015 },
     ].map(({ center, phaseOffset, amplitude }) => {
       const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * amplitude;
       const routeHeight = bridgeHeightAt(x, getBridgePoints());
@@ -1409,7 +1410,10 @@
     const movingLeft = state.keys.has("left");
     const movingRight = state.keys.has("right");
     const direction = Number(movingRight) - Number(movingLeft);
-    player.vx = direction * state.width * horizontalSpeedPerCanvasWidth;
+    const horizontalSpeed = player.grounded
+      ? horizontalSpeedPerCanvasWidth
+      : airSpeedPerCanvasWidth;
+    player.vx = direction * state.width * horizontalSpeed;
     if (direction) player.facing = direction;
 
     let wasGrounded = player.grounded;
@@ -1515,7 +1519,7 @@
     if (player.grounded) {
       player.vy = 0;
     } else {
-      player.vx = direction * state.width * horizontalSpeedPerCanvasWidth;
+      player.vx = direction * state.width * airSpeedPerCanvasWidth;
     }
 
     if (player.grounded && player.vx !== 0) player.walkTime += delta;
