@@ -566,7 +566,7 @@
     if (state.level !== "advanced" || !state.viaductBuilt) return [];
     return [
       { center: 0.447, phaseOffset: 0, amplitude: 0.012 },
-      { center: 0.685, phaseOffset: Math.PI / 2, amplitude: 0.015 },
+      { center: 0.705, phaseOffset: Math.PI / 2, amplitude: 0.01 },
     ].map(({ center, phaseOffset, amplitude }) => {
       const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * amplitude;
       const scale = characterSize().scale / 1.15;
