@@ -30,6 +30,11 @@
   const tutorialCopy = document.querySelector("#tutorial-copy");
   const tutorialProgress = document.querySelector("#tutorial-progress");
   const tutorialProgressTrack = document.querySelector(".tutorial-card__track");
+  const advancedLaneChoice = document.querySelector("#advanced-lanes");
+  const upperLaneButton = document.querySelector("#lane-upper");
+  const lowerLaneButton = document.querySelector("#lane-lower");
+  const advancedLevelButton = document.querySelector("#advanced-level-button");
+  const tutorialLevelButton = document.querySelector("#tutorial-level-button");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -89,12 +94,16 @@
     tool: "sight",
     strokes: [],
     currentStroke: null,
+    level: "tutorial",
     bearing: 218 + 40 / 60,
     alignment: { x: 0, y: 0 },
     alignmentHold: 0,
     viaductBuilt: false,
     tutorialStep: 0,
     inkTier: 0,
+    selectedLane: "upper",
+    advancedPuzzleIndex: 0,
+    advancedComplete: false,
     inkSpill: { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 },
     comboCount: 0,
     inkMarks: 0,
@@ -124,6 +133,15 @@
   const rightGround = [[0.59, 0.57], [0.67, 0.61], [0.77, 0.55], [0.88, 0.6], [1, 0.56]];
   const viaductStart = { x: 0.4, y: 0.58 };
   const farStation = { x: 0.59, y: 0.57 };
+  const advancedLeftGround = [[0, 0.6], [0.11, 0.57], [0.2, 0.61], [0.28, 0.58]];
+  const advancedRightGround = [[0.72, 0.58], [0.82, 0.61], [0.91, 0.56], [1, 0.59]];
+  const advancedStart = { x: 0.28, y: 0.58 };
+  const advancedEnd = { x: 0.72, y: 0.58 };
+  const advancedRelayX = 0.5;
+  const advancedLanes = {
+    upper: { label: "UPPER", relayY: 0.43 },
+    lower: { label: "LOWER", relayY: 0.71 },
+  };
   const alignmentHoldDuration = 1.1;
   const inkSpillCenter = 0.5;
   const inkSpillPhases = {
@@ -164,11 +182,83 @@
     return state.inkTier >= 2 ? maxInkSpillRadius : state.inkTier === 1 ? 0.045 : 0;
   }
 
+  function getBridgeStart() {
+    return state.level === "advanced" ? advancedStart : viaductStart;
+  }
+
+  function getBridgeEnd() {
+    return state.level === "advanced" ? advancedEnd : farStation;
+  }
+
+  function getBridgePoints() {
+    if (state.level === "advanced") {
+      return [
+        advancedStart,
+        { x: advancedRelayX, y: advancedLanes[state.selectedLane].relayY },
+        advancedEnd,
+      ];
+    }
+    return [viaductStart, farStation];
+  }
+
+  function getGroundSegments() {
+    return state.level === "advanced"
+      ? [advancedLeftGround, advancedRightGround]
+      : [leftGround, rightGround];
+  }
+
+  function getAdvancedTargets() {
+    const points = getBridgePoints();
+    return [
+      { ...points[0], label: "WEST ANCHOR" },
+      { ...points[1], label: `${advancedLanes[state.selectedLane].label} RELAY` },
+      { ...points[2], label: "EAST ANCHOR" },
+    ];
+  }
+
   function getTargetStation() {
+    if (state.level === "advanced") {
+      return getAdvancedTargets()[Math.min(state.advancedPuzzleIndex, 2)];
+    }
     return state.player.lastPlatform === "west" ? farStation : viaductStart;
   }
 
   function updateTutorialDisplay() {
+    if (state.level === "advanced") {
+      const progress = state.advancedComplete
+        ? 100
+        : state.viaductBuilt
+          ? 80
+          : Math.round(state.advancedPuzzleIndex / 3 * 70);
+      advancedLaneChoice.hidden = state.viaductBuilt || state.advancedComplete;
+      upperLaneButton.setAttribute("aria-pressed", String(state.selectedLane === "upper"));
+      lowerLaneButton.setAttribute("aria-pressed", String(state.selectedLane === "lower"));
+      advancedLevelButton.textContent = "Restart advanced survey";
+      tutorialLevelButton.hidden = false;
+      if (state.advancedComplete) {
+        tutorialStepReadout.textContent = "ADVANCED SURVEY COMPLETE";
+        tutorialTitle.textContent = "A route well measured";
+        tutorialCopy.textContent = "The split bridge remains open. Clean crossings build your combo; the ink tide keeps moving.";
+      } else if (state.viaductBuilt) {
+        tutorialStepReadout.textContent = "ALIGNMENT SOLVED · 3 / 3";
+        tutorialTitle.textContent = `${advancedLanes[state.selectedLane].label.toLowerCase()} lane is live`;
+        tutorialCopy.textContent = "Cross the wide chasm on the selected split lane. The active ink spill blocks the center.";
+      } else {
+        const target = getTargetStation();
+        tutorialStepReadout.textContent = `TARGET ${state.advancedPuzzleIndex + 1} / 3`;
+        tutorialTitle.textContent = `Align the ${target.label.toLowerCase()}`;
+        tutorialCopy.textContent = state.advancedPuzzleIndex === 0
+          ? "Choose upper or lower, then sight each beacon in order. All three locks are required to draw the bridge."
+          : "Keep the selected route. Aim at the highlighted beacon and hold steady to solve the next lock.";
+      }
+      tutorialProgressTrack.setAttribute("aria-valuenow", String(progress));
+      tutorialProgress.style.width = `${progress}%`;
+      return;
+    }
+
+    advancedLaneChoice.hidden = true;
+    advancedLevelButton.textContent = "Launch advanced survey";
+    tutorialLevelButton.hidden = true;
     const completed = state.tutorialStep >= tutorialLessons.length;
     const progress = completed ? 100 : Math.round(state.tutorialStep / tutorialLessons.length * 100);
     if (completed) {
