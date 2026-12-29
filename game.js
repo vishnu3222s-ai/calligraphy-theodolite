@@ -159,6 +159,88 @@
   let musicTimeout = null;
   let musicNoteIndex = 0;
 
+  function getAudioContext() {
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) return null;
+    if (!audioContext) {
+      audioContext = new AudioContextConstructor();
+      audioMasterGain = audioContext.createGain();
+      audioMasterGain.gain.value = 0;
+      audioMasterGain.connect(audioContext.destination);
+    }
+    return audioContext;
+  }
+
+  function syncAudioToggle() {
+    audioToggle.textContent = state.soundEnabled ? "SOUND ON" : "SOUND OFF";
+    audioToggle.setAttribute("aria-pressed", String(state.soundEnabled));
+    audioToggle.setAttribute(
+      "aria-label",
+      state.soundEnabled ? "Disable background music and sound effects" : "Enable background music and sound effects",
+    );
+  }
+
+  function playTone(startFrequency, endFrequency, duration, waveform, volume, delay = 0) {
+    if (!state.soundEnabled || !audioContext || audioContext.state !== "running") return;
+    const startTime = audioContext.currentTime + delay;
+    const oscillator = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    oscillator.type = waveform;
+    oscillator.frequency.setValueAtTime(startFrequency, startTime);
+    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startTime + duration);
+    envelope.gain.setValueAtTime(0.0001, startTime);
+    envelope.gain.exponentialRampToValueAtTime(volume, startTime + 0.035);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+    oscillator.connect(envelope);
+    envelope.connect(audioMasterGain);
+    oscillator.start(startTime);
+    oscillator.stop(startTime + duration + 0.02);
+  }
+
+  function scheduleBackgroundMusic() {
+    if (!state.soundEnabled || !audioContext || audioContext.state !== "running") return;
+    const notes = [196, 293.66, 246.94, 392, 220, 329.63, 261.63, 349.23];
+    const note = notes[musicNoteIndex % notes.length];
+    musicNoteIndex += 1;
+    playTone(note, note * 0.995, 1.35, "sine", 0.045);
+    playTone(note * 2, note * 2, 0.82, "triangle", 0.012, 0.12);
+    musicTimeout = window.setTimeout(scheduleBackgroundMusic, 1350);
+  }
+
+  function playGameSound(name) {
+    if (name === "bridge") {
+      playTone(220, 440, 0.42, "triangle", 0.075);
+      playTone(440, 880, 0.64, "sine", 0.045, 0.15);
+    } else if (name === "jump") {
+      playTone(210, 390, 0.16, "triangle", 0.035);
+    } else if (name === "land") {
+      playTone(115, 58, 0.19, "sine", 0.075);
+      playTone(260, 145, 0.1, "triangle", 0.025);
+    } else if (name === "impact") {
+      playTone(145, 52, 0.32, "sawtooth", 0.055);
+    } else if (name === "combo") {
+      playTone(392, 523.25, 0.22, "sine", 0.045);
+      playTone(523.25, 783.99, 0.3, "sine", 0.035, 0.12);
+    }
+  }
+
+  function updateVisualEffects(delta) {
+    if (state.bridgeActivation) {
+      state.bridgeActivation.age += delta;
+      if (state.bridgeActivation.age >= 1.05) state.bridgeActivation = null;
+    }
+    if (state.landingFeedback) {
+      state.landingFeedback.age += delta;
+      if (state.landingFeedback.age >= 0.48) state.landingFeedback = null;
+    }
+  }
+
+  function bridgeRevealProgress() {
+    return state.bridgeActivation
+      ? Math.min(1, state.bridgeActivation.age / 1.05)
+      : 1;
+  }
+
   const paper = "#e8dfcc";
   const ink = "#493a30";
   const rust = "#9c573e";
