@@ -936,6 +936,18 @@
   }
 
   function updateRegionReadout(x) {
+    if (state.level === "advanced") {
+      const start = getBridgeStart().x;
+      const end = getBridgeEnd().x;
+      const region = x < start
+        ? "WESTERN BANK"
+        : x < end
+          ? state.viaductBuilt ? `${advancedLanes[state.selectedLane].label} LANE` : "THE WIDE CHASM"
+          : "EASTERN BANK";
+      if (regionReadout.textContent !== region) regionReadout.textContent = region;
+      return;
+    }
+
     const region = x < 0.24
       ? "WESTERN RIDGE"
       : x < 0.4
@@ -956,7 +968,7 @@
     player.vy = 0;
     player.grounded = true;
     player.crossingOrigin = null;
-    player.lastPlatform = player.x <= viaductStart.x ? "west" : "east";
+    player.lastPlatform = player.x < getBridgeStart().x ? "west" : "east";
     state.keys.clear();
 
     if (reason === "ink") {
@@ -993,7 +1005,10 @@
     state.player.lastPlatform = destination;
     state.player.crossingOrigin = null;
 
-    if (state.tutorialStep === 1 || state.tutorialStep === 3) {
+    if (state.level === "advanced" && !state.advancedComplete) {
+      state.advancedComplete = true;
+      updateTutorialDisplay();
+    } else if (state.tutorialStep === 1 || state.tutorialStep === 3) {
       state.tutorialStep += 1;
       state.inkTier = state.tutorialStep === 2 ? 1 : 2;
       state.viaductBuilt = false;
@@ -1114,16 +1129,18 @@
     }
 
     if (player.grounded && player.vx !== 0) player.walkTime += delta;
-    if (player.grounded && player.x <= 0.4) {
-      player.checkpointX = Math.min(player.x, 0.37);
-    } else if (player.grounded && player.x >= 0.59) {
-      player.checkpointX = Math.max(player.x, 0.62);
+    const bridgeStart = getBridgeStart().x;
+    const bridgeEnd = getBridgeEnd().x;
+    if (player.grounded && player.x <= bridgeStart) {
+      player.checkpointX = Math.min(player.x, Math.max(0.02, bridgeStart - 0.035));
+    } else if (player.grounded && player.x >= bridgeEnd) {
+      player.checkpointX = Math.max(player.x, Math.min(0.98, bridgeEnd + 0.035));
     }
-    if (state.viaductBuilt && player.x > viaductStart.x && player.x < farStation.x && player.crossingOrigin === null) {
+    if (state.viaductBuilt && player.x > bridgeStart && player.x < bridgeEnd && player.crossingOrigin === null) {
       player.crossingOrigin = player.lastPlatform;
     }
     if (player.grounded) {
-      const destination = player.x <= viaductStart.x ? "west" : player.x >= farStation.x ? "east" : null;
+      const destination = player.x <= bridgeStart ? "west" : player.x >= bridgeEnd ? "east" : null;
       if (destination) {
         if (state.viaductBuilt && player.crossingOrigin && player.crossingOrigin !== destination) {
           completePlatformCrossing(destination);
