@@ -901,19 +901,39 @@
     return { width: 22 * scale, height: 37 * scale, scale };
   }
 
+  function bridgeHeightAt(x, points) {
+    for (let index = 1; index < points.length; index += 1) {
+      const from = points[index - 1];
+      const to = points[index];
+      if (x >= from.x && x <= to.x) {
+        const progress = (x - from.x) / (to.x - from.x);
+        return from.y + (to.y - from.y) * progress;
+      }
+    }
+    return null;
+  }
+
+  function getAdvancedSteppingPlatforms() {
+    const points = getBridgePoints();
+    return advancedStepPlatforms.map((platform) => {
+      const center = (platform.start + platform.end) / 2;
+      const routeHeight = bridgeHeightAt(center, points);
+      return { ...platform, y: (routeHeight === null ? 0.5 : routeHeight) + platform.heightOffset };
+    });
+  }
+
   function terrainHeightAt(x) {
     const bridgeStart = getBridgeStart();
     const bridgeEnd = getBridgeEnd();
     const bridgePoints = getBridgePoints();
     if (state.viaductBuilt && x >= bridgeStart.x && x <= bridgeEnd.x) {
-      for (let index = 1; index < bridgePoints.length; index += 1) {
-        const from = bridgePoints[index - 1];
-        const to = bridgePoints[index];
-        if (x >= from.x && x <= to.x) {
-          const progress = (x - from.x) / (to.x - from.x);
-          return from.y + (to.y - from.y) * progress;
-        }
+      if (state.level === "advanced") {
+        const platform = getAdvancedSteppingPlatforms().find((step) => x >= step.start && x <= step.end);
+        if (platform) return platform.y;
+        if (advancedBridgeGaps.some((gap) => x > gap.start && x < gap.end)) return null;
       }
+      const bridgeHeight = bridgeHeightAt(x, bridgePoints);
+      if (bridgeHeight !== null) return bridgeHeight;
     }
     const [westGround, eastGround] = getGroundSegments();
     const points = x <= bridgeStart.x ? westGround : x >= bridgeEnd.x ? eastGround : null;
@@ -940,6 +960,13 @@
     getBridgePoints().forEach(({ x: pointX }) => {
       if (pointX >= left && pointX <= right) samples.push(pointX);
     });
+    if (state.level === "advanced" && state.viaductBuilt) {
+      [...advancedBridgeGaps.flatMap(({ start, end }) => [start, end]),
+        ...getAdvancedSteppingPlatforms().flatMap(({ start, end }) => [start, end])]
+        .forEach((pointX) => {
+          if (pointX >= left && pointX <= right) samples.push(pointX);
+        });
+    }
 
     let highestSurface = null;
     samples.forEach((sampleX) => {
