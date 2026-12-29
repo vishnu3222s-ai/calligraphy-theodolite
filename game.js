@@ -86,7 +86,7 @@
       inkTideStatus.textContent = `INK TIDE · ${currentPhase.label} · ${String(secondsLeft).padStart(2, "0")}s`;
       inkTide.dataset.phase = spill.phase;
     }
-    inkTideFill.style.width = `${Math.round(spill.radius / maxInkSpillRadius * 100)}%`;
+    inkTideFill.style.width = `${Math.round(spill.radius / activeRadius * 100)}%`;
   }
 
   function inkSpillBlocksPath() {
@@ -301,6 +301,7 @@
   ];
 
   function inkSpillRadiusForTier() {
+    if (state.level === "advanced") return 0.045;
     return state.inkTier >= 2 ? maxInkSpillRadius : state.inkTier === 1 ? 0.045 : 0;
   }
 
