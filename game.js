@@ -349,7 +349,7 @@
       player.vy = 0;
       player.grounded = true;
     }
-    const region = player.x < 0.34
+    const region = player.x < 0.24
       ? "WESTERN RIDGE"
       : player.x < 0.4
         ? "CHASM EDGE"
