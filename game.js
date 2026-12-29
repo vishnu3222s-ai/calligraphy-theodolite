@@ -23,6 +23,8 @@
   const timerReadout = document.querySelector("#timer-readout");
   const timerBonusReadout = document.querySelector("#timer-bonus");
   const timeUpOverlay = document.querySelector("#time-up-overlay");
+  const timeUpEyebrow = timeUpOverlay.querySelector(".time-up-overlay__eyebrow");
+  const timeUpTitle = timeUpOverlay.querySelector("strong");
   const restartButton = document.querySelector("#restart-run");
   const inkTide = document.querySelector("#ink-tide");
   const inkTideStatus = document.querySelector("#ink-tide-status");
@@ -30,6 +32,7 @@
   const tutorialStepReadout = document.querySelector("#tutorial-step");
   const tutorialTitle = document.querySelector("#tutorial-title");
   const tutorialCopy = document.querySelector("#tutorial-copy");
+  const alignmentOpportunitiesReadout = document.querySelector("#alignment-opportunities");
   const tutorialProgress = document.querySelector("#tutorial-progress");
   const tutorialProgressTrack = document.querySelector(".tutorial-card__track");
   const advancedLaneChoice = document.querySelector("#advanced-lanes");
@@ -86,7 +89,18 @@
   }
 
   const initialTimeSeconds = 60;
+  const advancedTimeSeconds = 45;
+  const advancedAlignmentMissLimit = 3;
+  const alignmentMissThreshold = 0.25;
   const maxTimeSeconds = 90;
+  const advancedBridgeGaps = [
+    { start: 0.38, end: 0.445 },
+    { start: 0.555, end: 0.62 },
+  ];
+  const advancedStepPlatforms = [
+    { start: 0.402, end: 0.426, heightOffset: -0.04 },
+    { start: 0.574, end: 0.598, heightOffset: 0.035 },
+  ];
 
   const state = {
     width: 0,
@@ -107,6 +121,8 @@
     advancedPuzzleIndex: 0,
     advancedPairIndex: 0,
     advancedComplete: false,
+    alignmentMisses: 0,
+    movingObstacle: { phase: 0 },
     inkSpill: { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 },
     comboCount: 0,
     inkMarks: 0,
@@ -282,12 +298,14 @@
       }
       tutorialProgressTrack.setAttribute("aria-valuenow", String(progress));
       tutorialProgress.style.width = `${progress}%`;
+      updateAlignmentOpportunities();
       return;
     }
 
     advancedLaneChoice.hidden = true;
     advancedLevelButton.textContent = "Launch advanced survey";
     tutorialLevelButton.hidden = true;
+    updateAlignmentOpportunities();
     const completed = state.tutorialStep >= tutorialLessons.length;
     const progress = completed ? 100 : Math.round(state.tutorialStep / tutorialLessons.length * 100);
     if (completed) {
@@ -302,6 +320,16 @@
     }
     tutorialProgressTrack.setAttribute("aria-valuenow", String(progress));
     tutorialProgress.style.width = `${progress}%`;
+  }
+
+  function updateAlignmentOpportunities() {
+    const active = state.level === "advanced" && !state.viaductBuilt && !state.timeExpired;
+    alignmentOpportunitiesReadout.hidden = !active;
+    if (active) {
+      const remaining = advancedAlignmentMissLimit - state.alignmentMisses;
+      alignmentOpportunitiesReadout.textContent = `MISSED HOLDS · ${remaining} LEFT`;
+      alignmentOpportunitiesReadout.setAttribute("aria-label", `${remaining} alignment misses remaining`);
+    }
   }
 
   function beginInkSpillLesson() {

@@ -210,6 +210,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .tutorial-card__step { color: var(--rust); font: 7px var(--mono); letter-spacing: .1em; }
 .tutorial-card__title { font: 13px var(--serif); }
 .tutorial-card__copy { color: var(--ink-soft); font: 7px/1.5 var(--mono); }
+.alignment-opportunities { color: var(--rust); font: 6px var(--mono); letter-spacing: .08em; }
+.alignment-opportunities[hidden] { display: none; }
 .tutorial-card__track { display: block; height: 3px; margin-top: 2px; overflow: hidden; background: rgba(91, 75, 53, .14); }
 .tutorial-card__track > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--rust), #d4b674); transition: width 180ms ease; }
 .lane-choice { display: flex; flex-direction: column; gap: 5px; }
