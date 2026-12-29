@@ -973,6 +973,37 @@
     });
   }
 
+  function drawLandingFeedback() {
+    if (!state.landingFeedback) return;
+    const progress = Math.min(1, state.landingFeedback.age / 0.48);
+    const x = state.landingFeedback.x * state.width;
+    const floor = surfaceHeightUnderPlayer(state.landingFeedback.x, 0);
+    if (floor === null) return;
+    const y = floor * state.height;
+    context.save();
+    context.globalAlpha = (1 - progress) * 0.7;
+    context.strokeStyle = "#5b3928";
+    context.lineWidth = 1.2 - progress * 0.6;
+    context.beginPath();
+    context.ellipse(x, y, 4 + progress * 22, 1.5 + progress * 4, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = "#714632";
+    for (let speck = 0; speck < 5; speck += 1) {
+      const angle = speck * Math.PI * 0.4;
+      const distance = 4 + progress * 13;
+      context.beginPath();
+      context.arc(
+        x + Math.cos(angle) * distance,
+        y - Math.abs(Math.sin(angle)) * distance * 0.34,
+        Math.max(0.35, 1.2 - progress),
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+    }
+    context.restore();
+  }
+
   function drawViaduct() {
     if (!state.viaductBuilt) return;
     if (state.level === "advanced") {
