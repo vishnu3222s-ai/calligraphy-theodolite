@@ -750,6 +750,38 @@
     window.requestAnimationFrame(startGameLoop);
   }
 
+  function startTimer() {
+    if (!state.timerStarted && !state.timeExpired) state.timerStarted = true;
+  }
+
+  function updateTimer(delta) {
+    if (!state.timerStarted || state.timeExpired) return;
+    state.timeRemaining = Math.max(0, state.timeRemaining - delta);
+    const displayedSecond = Math.ceil(state.timeRemaining);
+    if (displayedSecond !== state.lastDisplayedSecond) {
+      state.lastDisplayedSecond = displayedSecond;
+      const minutes = Math.floor(displayedSecond / 60);
+      const seconds = displayedSecond % 60;
+      timerReadout.textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    }
+
+    mapTimer.classList.toggle("is-urgent", state.timeRemaining <= 15);
+    if (state.timeRemaining > 0) return;
+
+    state.timeExpired = true;
+    state.timerStarted = false;
+    state.keys.clear();
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.currentStroke = null;
+    state.isDrawing = false;
+    timerReadout.textContent = "00:00";
+    mapTimer.classList.remove("is-urgent");
+    mapTimer.classList.add("is-expired");
+    viaductStatus.textContent = "Survey window closed.";
+    timeUpOverlay.hidden = false;
+  }
+
   function getAimPosition() {
     return {
       x: Math.max(0.02, Math.min(0.98, state.pointer.x + state.alignment.x / state.width)),
@@ -836,6 +868,8 @@
   function bindMovementButton(button, direction) {
     button.addEventListener("pointerdown", (event) => {
       event.preventDefault();
+      if (state.timeExpired) return;
+      startTimer();
       state.keys.add(direction);
       button.setPointerCapture(event.pointerId);
     });
@@ -846,6 +880,8 @@
   }
 
   function nudgeAlignment(x, y) {
+    if (state.timeExpired) return;
+    startTimer();
     state.alignment.x = Math.max(-12, Math.min(12, state.alignment.x + x));
     state.alignment.y = Math.max(-12, Math.min(12, state.alignment.y + y));
     updateBearing();
@@ -857,6 +893,8 @@
   document.querySelector("#align-left").addEventListener("click", () => nudgeAlignment(-1, 0));
   document.querySelector("#align-right").addEventListener("click", () => nudgeAlignment(1, 0));
   document.querySelector("#align-reset").addEventListener("click", () => {
+    if (state.timeExpired) return;
+    startTimer();
     state.alignment.x = 0;
     state.alignment.y = 0;
     updateBearing();
@@ -864,6 +902,13 @@
   });
 
   window.addEventListener("keydown", (event) => {
+    if (state.timeExpired) {
+      if (event.code === "KeyR") {
+        event.preventDefault();
+        restartRun();
+      }
+      return;
+    }
     const movementKeys = {
       ArrowLeft: "left",
       KeyA: "left",
@@ -873,6 +918,7 @@
     const direction = movementKeys[event.code];
     if (direction) {
       event.preventDefault();
+      startTimer();
       state.keys.add(direction);
     } else if (["Space", "ArrowUp", "KeyW"].includes(event.code)) {
       event.preventDefault();
@@ -893,6 +939,8 @@
   });
 
   canvas.addEventListener("pointermove", (event) => {
+    if (state.timeExpired) return;
+    startTimer();
     state.pointer = pointerPosition(event);
     updateBearing();
     if (state.isDrawing && state.currentStroke) state.currentStroke.push(state.pointer);
@@ -900,6 +948,8 @@
   });
 
   canvas.addEventListener("pointerdown", (event) => {
+    if (state.timeExpired) return;
+    startTimer();
     state.pointer = pointerPosition(event);
     if (state.tool === "ink") {
       state.isDrawing = true;
