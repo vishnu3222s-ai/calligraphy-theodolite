@@ -178,6 +178,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .reset-button { display: flex; align-items: center; gap: 7px; padding: 8px 0; border: 0; background: none; color: var(--ink-soft); font: 8px var(--mono); cursor: pointer; white-space: nowrap; }
 .reset-button:hover { color: var(--rust); }
 .reset-button svg { width: 13px; height: 13px; }
+.combo-card { width: 100%; margin-top: 3px; padding: 10px 9px; border: 1px solid rgba(156, 87, 62, .28); background: rgba(156, 87, 62, .045); }
+.combo-card__label { color: var(--rust); font: 7px var(--mono); letter-spacing: .12em; }
+.combo-card__score { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0; }
+.combo-card__score strong { font: 23px var(--serif); color: var(--ink); }
+.combo-card__score span { color: var(--ink-soft); font: 8px var(--mono); }
+.combo-card__message { display: block; color: var(--ink-faint); font: 7px/1.5 var(--mono); letter-spacing: .015em; }
 .rail__colophon { margin-top: auto; padding-top: 22px; color: var(--ink-faint); font-size: 7px; line-height: 1.9; }
 .rail__colophon span { font-family: var(--serif); font-size: 10px; letter-spacing: 0; font-style: italic; color: var(--ink-soft); }
 
@@ -213,6 +219,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .alignment-pad { grid-template-columns: repeat(3, 23px); grid-template-rows: repeat(3, 22px); gap: 2px; }
   .alignment-control__hint { display: none; }
   .reset-button { margin-left: auto; }
+  .combo-card { width: auto; flex: 1 1 150px; margin-top: 0; padding: 7px 8px; }
+  .combo-card__score strong { font-size: 19px; }
+  .combo-card__message { max-width: 190px; }
   .footer { font-size: 7px; letter-spacing: .05em; }
 }
 @media (max-width: 470px) {
