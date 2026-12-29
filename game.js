@@ -2070,6 +2070,46 @@
     updateBearing();
     drawScene();
   });
+  if (!(window.AudioContext || window.webkitAudioContext)) {
+    audioToggle.disabled = true;
+    audioToggle.textContent = "AUDIO N/A";
+    audioToggle.setAttribute("aria-label", "Audio is unavailable in this browser");
+  }
+  audioToggle.addEventListener("click", async () => {
+    if (state.soundEnabled) {
+      state.soundEnabled = false;
+      if (musicTimeout !== null) window.clearTimeout(musicTimeout);
+      musicTimeout = null;
+      audioMasterGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
+      syncAudioToggle();
+      return;
+    }
+
+    audioToggle.disabled = true;
+    try {
+      const context = getAudioContext();
+      if (!context) {
+        throw new Error("Web Audio is unavailable in this browser.");
+      }
+      await context.resume();
+      if (context.state !== "running") {
+        throw new Error("The browser did not start the audio context.");
+      }
+      state.soundEnabled = true;
+      audioMasterGain.gain.setTargetAtTime(0.42, context.currentTime, 0.08);
+      musicNoteIndex = 0;
+      syncAudioToggle();
+      scheduleBackgroundMusic();
+    } catch (error) {
+      state.soundEnabled = false;
+      audioToggle.textContent = "AUDIO ERROR";
+      audioToggle.setAttribute("aria-pressed", "false");
+      audioToggle.setAttribute("aria-label", "Audio could not be started. Activate to retry.");
+      console.error("Could not start survey audio.", error);
+    } finally {
+      audioToggle.disabled = false;
+    }
+  });
   restartButton.addEventListener("click", () => restartRun());
   hudRestartButton.addEventListener("click", () => restartRun());
   advancedLevelButton.addEventListener("click", () => restartRun("advanced"));
