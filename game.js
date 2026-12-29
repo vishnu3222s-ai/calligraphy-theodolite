@@ -12,6 +12,8 @@
   const regionReadout = document.querySelector("#region-readout");
   const alignmentReadout = document.querySelector("#alignment-readout");
   const viaductStatus = document.querySelector("#viaduct-status");
+  const alignmentProgress = document.querySelector("#alignment-progress");
+  const alignmentProgressFill = document.querySelector("#alignment-progress-fill");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -743,7 +745,7 @@
       state.viaductBuilt = true;
       viaductStatus.textContent = "Alignment held · the viaduct is stable.";
     } else if (bearingAligned && elevationAligned) {
-      viaductStatus.textContent = `Hold steady · ${Math.round(state.alignmentHold / alignmentHoldDuration * 100)}%`;
+      viaductStatus.textContent = "Hold steady · stabilizing the viaduct.";
     } else if (bearingAligned) {
       viaductStatus.textContent = "Bearing locked · level the sight at the far station.";
     } else {
