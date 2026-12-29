@@ -694,6 +694,11 @@
     let nextVelocityY = player.vy;
     const spill = inkSpillEllipse();
 
+    if (wasGrounded && support === null) {
+      wasGrounded = false;
+      player.grounded = false;
+    }
+
     if (wasGrounded && support !== null) {
       nextY = support - normalizedHeight;
       if (playerOverlapsInkSpill(nextX, nextY, halfWidth, normalizedHeight, spill)) {
@@ -710,8 +715,6 @@
       if (support !== null) {
         player.grounded = true;
         nextVelocityY = 0;
-      } else {
-        wasGrounded = false;
       }
     }
 
