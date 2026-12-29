@@ -291,7 +291,7 @@
         tutorialStepReadout.textContent = `ANCHOR ${state.advancedPuzzleIndex + 1} / 3 · POINT ${pointLetter}`;
         tutorialTitle.textContent = `Align the ${target.label.toLowerCase()}`;
         tutorialCopy.textContent = state.advancedPuzzleIndex === 0 && state.advancedPairIndex === 0
-          ? "Choose a lane, then lock six paired sights in 45 seconds. Three failed holds end the survey."
+          ? "Choose a lane and lock six sights in 45 seconds. Each needs 1 second; breaking a charged hold spends one of three misses."
           : state.advancedPairIndex === 1
             ? "Point A is locked. Aim at point B and hold steady; earlier locks stay set."
             : "Both sights at the previous anchor are locked. Pair points A and B here to continue.";
