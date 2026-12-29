@@ -50,22 +50,44 @@
             </div>
             <div class="map__telemetry">
               <div class="map__coordinates" aria-live="polite"><span>BEARING</span><strong id="bearing-readout">218° 40′</strong></div>
-              <div class="map__timer" id="map-timer" role="timer" aria-live="off" aria-label="Time remaining">
-                <span>TIME LEFT</span>
-                <strong id="timer-readout">01:00</strong>
-                <span class="timer-bonus" id="timer-bonus" aria-live="polite" hidden></span>
-              </div>
             </div>
+          </div>
+          <div class="game-hud" role="group" aria-label="Live survey HUD">
+            <div class="game-hud__level">
+              <span class="game-hud__label">CURRENT LEVEL</span>
+              <strong id="current-level-readout">TUTORIAL</strong>
+            </div>
+            <div class="map__timer" id="map-timer" role="timer" aria-live="off" aria-label="Time remaining">
+              <span>TIME LEFT</span>
+              <strong id="timer-readout">01:00</strong>
+              <span class="timer-bonus" id="timer-bonus" aria-live="polite" hidden></span>
+            </div>
+            <section class="game-hud__combo" aria-label="Viaduct combo">
+              <span class="game-hud__label">COMBO</span>
+              <div><strong id="combo-count">×0</strong><span id="ink-marks">0 INK</span></div>
+              <span id="combo-message" aria-live="polite">Cross both ridges cleanly to build a streak.</span>
+            </section>
+            <div class="game-hud__progress">
+              <div class="game-hud__progress-heading">
+                <span class="game-hud__label">PLAYER PROGRESS</span>
+                <strong id="player-progress-value">0%</strong>
+              </div>
+              <span class="game-hud__progress-track" id="player-progress-track" role="progressbar" aria-label="Player progress through current level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <span id="player-progress-fill"></span>
+              </span>
+              <span class="game-hud__region" id="region-readout" aria-live="polite">WESTERN RIDGE</span>
+            </div>
+            <button class="game-hud__restart" id="hud-restart-run" type="button" aria-label="Restart current level">RESTART</button>
           </div>
           <div class="canvas-wrap">
             <canvas id="survey-canvas" tabindex="0" aria-label="Interactive parchment landscape. Move the pointer to aim the sight. Use left and right arrows or A and D to walk, and Space, W, or Up Arrow to jump over spreading ink, broken spans, and moving obstacles, or wait for the ink to dry. Select Ink path and drag to draw.">
               Your browser does not support the canvas element.
             </canvas>
-            <div class="canvas-caption"><span><span class="caption-dot"></span> LIVE SURVEY</span><span id="region-readout" aria-live="polite">WESTERN RIDGE</span><span>ALT. 1,240 FT</span></div>
+            <div class="canvas-caption"><span><span class="caption-dot"></span> LIVE SURVEY</span><span>ALT. 1,240 FT</span></div>
             <div class="time-up-overlay" id="time-up-overlay" hidden>
               <span class="time-up-overlay__eyebrow">THE FIELD WINDOW HAS CLOSED</span>
               <strong>Time to gather your instruments.</strong>
-              <button id="restart-run" type="button">Begin a new survey</button>
+              <button id="overlay-restart-run" type="button">Begin a new survey</button>
             </div>
           </div>
           <div class="map__footer">
@@ -128,11 +150,6 @@
             <span class="tutorial-card__track" role="progressbar" aria-label="Tutorial progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
               <span id="tutorial-progress"></span>
             </span>
-          </section>
-          <section class="combo-card" aria-label="Laser bridge crossing rewards">
-            <span class="combo-card__label">VIADUCT COMBO</span>
-            <div class="combo-card__score"><strong id="combo-count">×0</strong><span id="ink-marks">0 INK</span></div>
-            <span class="combo-card__message" id="combo-message" aria-live="polite">Cross both ridges cleanly to build a streak.</span>
           </section>
           <div class="rail__colophon">DRAWN BY HAND<br><span>Measured with patience</span></div>
         </aside>
