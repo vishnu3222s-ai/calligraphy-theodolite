@@ -117,28 +117,28 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   box-shadow: inset 0 1px rgba(255, 252, 243, .72);
 }
 .game-hud__level, .game-hud__combo, .game-hud__progress { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.game-hud__label { color: var(--ink-faint); font: 7px var(--mono); letter-spacing: .1em; }
-.game-hud__level strong { color: var(--rust); font: 12px var(--serif); letter-spacing: .04em; }
+.game-hud__label { color: var(--ink-faint); font: 8px var(--mono); letter-spacing: .1em; }
+.game-hud__level strong { color: var(--rust); font: 14px var(--serif); letter-spacing: .04em; }
 .game-hud .map__timer { align-items: flex-start; gap: 3px; padding: 0 10px 0 0; border-right: 1px solid var(--line); border-left: 0; }
-.game-hud .map__timer > span { font-size: 7px; }
-.game-hud .map__timer strong { font-size: 17px; }
+.game-hud .map__timer > span { font-size: 8px; }
+.game-hud .map__timer strong { font-size: 18px; }
 .game-hud__combo { padding-left: 2px; }
 .game-hud__combo > div { display: flex; align-items: baseline; gap: 8px; }
-.game-hud__combo > div strong { color: var(--ink); font: 20px var(--serif); }
-.game-hud__combo > div span { color: var(--ink-soft); font: 7px var(--mono); }
-.game-hud__combo > span:last-child { overflow: hidden; color: var(--ink-faint); font: 6px/1.35 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.game-hud__combo > div strong { color: var(--ink); font: 23px var(--serif); }
+.game-hud__combo > div span { color: var(--ink-soft); font: 8px var(--mono); }
+.game-hud__combo > span:last-child { overflow: hidden; color: var(--ink-faint); font: 7px/1.35 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
 .game-hud__progress-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.game-hud__progress-heading > strong { color: var(--ink); font: 10px var(--mono); font-variant-numeric: tabular-nums; }
+.game-hud__progress-heading > strong { color: var(--ink); font: 11px var(--mono); font-variant-numeric: tabular-nums; }
 .game-hud__progress-track { display: block; height: 4px; overflow: hidden; border: 1px solid rgba(91, 75, 53, .16); background: rgba(91, 75, 53, .09); }
 .game-hud__progress-track > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--rust), #d4b674); transition: width 120ms linear; }
-.game-hud__region { overflow: hidden; color: var(--ink-faint); font: 6px var(--mono); letter-spacing: .08em; text-overflow: ellipsis; white-space: nowrap; }
+.game-hud__region { overflow: hidden; color: var(--ink-faint); font: 7px var(--mono); letter-spacing: .08em; text-overflow: ellipsis; white-space: nowrap; }
 .game-hud__restart {
   padding: 7px 9px;
   border: 1px solid rgba(156, 87, 62, .38);
   background: rgba(156, 87, 62, .06);
   color: var(--rust);
   cursor: pointer;
-  font: 7px var(--mono);
+  font: 8px var(--mono);
   letter-spacing: .08em;
 }
 .game-hud__restart:hover { background: rgba(156, 87, 62, .14); }

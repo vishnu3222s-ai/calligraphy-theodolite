@@ -1135,7 +1135,7 @@
     const position = Math.max(0, Math.min(1, (state.player.x - start) / (end - start)));
     if (state.player.crossingOrigin === "east") return 1 - position;
     if (state.player.crossingOrigin === "west") return position;
-    return state.player.lastPlatform === "east" ? 1 : 0;
+    return 0;
   }
 
   function getPlayerProgress() {
