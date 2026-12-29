@@ -27,6 +27,7 @@
     currentStroke: null,
     bearing: 218 + 40 / 60,
     alignment: { x: 0, y: 0 },
+    alignmentHold: 0,
     viaductBuilt: false,
     keys: new Set(),
     player: {
@@ -46,6 +47,9 @@
   const rust = "#9c573e";
   const leftGround = [[0, 0.6], [0.11, 0.57], [0.2, 0.61], [0.31, 0.55], [0.4, 0.58]];
   const rightGround = [[0.59, 0.57], [0.67, 0.61], [0.77, 0.55], [0.88, 0.6], [1, 0.56]];
+  const viaductStart = { x: 0.4, y: 0.58 };
+  const farStation = { x: 0.59, y: 0.57 };
+  const alignmentHoldDuration = 1.1;
 
   function seededNoise(seed) {
     let value = seed;
@@ -265,8 +269,8 @@
 
   function drawAlignmentTargets() {
     const stations = [
-      { x: 0.4, y: 0.58, color: "#b69a69" },
-      { x: 0.59, y: 0.57, color: state.viaductBuilt ? "#d9bf83" : rust },
+      { ...viaductStart, color: "#b69a69" },
+      { ...farStation, color: state.viaductBuilt ? "#d9bf83" : rust },
     ];
     stations.forEach((station) => {
       const x = station.x * state.width;
@@ -299,17 +303,17 @@
       context.save();
       context.fillStyle = "rgba(66, 54, 41, .78)";
       context.font = "7px 'DM Mono', monospace";
-      context.fillText("FAR STATION", state.width * 0.61, state.height * 0.535);
+      context.fillText("FAR STATION", state.width * (farStation.x + 0.02), state.height * (farStation.y - 0.035));
       context.restore();
     }
   }
 
   function drawViaduct() {
     if (!state.viaductBuilt) return;
-    const startX = state.width * 0.4;
-    const endX = state.width * 0.59;
-    const startY = state.height * 0.58;
-    const endY = state.height * 0.57;
+    const startX = state.width * viaductStart.x;
+    const endX = state.width * farStation.x;
+    const startY = state.height * viaductStart.y;
+    const endY = state.height * farStation.y;
 
     context.save();
     context.lineCap = "round";
@@ -381,9 +385,9 @@
   }
 
   function terrainHeightAt(x) {
-    if (state.viaductBuilt && x > 0.4 && x < 0.59) {
-      const progress = (x - 0.4) / 0.19;
-      return 0.58 + (0.57 - 0.58) * progress;
+    if (state.viaductBuilt && x > viaductStart.x && x < farStation.x) {
+      const progress = (x - viaductStart.x) / (farStation.x - viaductStart.x);
+      return viaductStart.y + (farStation.y - viaductStart.y) * progress;
     }
     const points = x <= 0.4 ? leftGround : x >= 0.59 ? rightGround : null;
     if (!points) return null;
@@ -685,6 +689,7 @@
     const delta = Math.min((timestamp - startGameLoop.previousTime) / 1000, 0.04);
     startGameLoop.previousTime = timestamp;
     updatePlayer(delta);
+    updateAlignmentChallenge(delta);
     drawScene();
     window.requestAnimationFrame(startGameLoop);
   }
@@ -716,16 +721,42 @@
     bearingReadout.textContent = formatted;
     azimuthReadout.innerHTML = `${String(adjustedDegrees).padStart(3, "0")}<span>°</span><small>${String(adjustedMinutes).padStart(2, "0")}′</small>`;
     updateAlignmentReadout();
-    if (!state.viaductBuilt) {
-      const stationX = 0.59 * state.width;
-      const stationY = 0.57 * state.height;
-      const aimX = aim.x * state.width;
-      const aimY = aim.y * state.height;
-      if (Math.hypot(aimX - stationX, aimY - stationY) <= 4) {
-        state.viaductBuilt = true;
-        viaductStatus.textContent = "Alignment locked · the viaduct is raised.";
-      }
+  }
+
+  function updateAlignmentChallenge(delta) {
+    if (state.viaductBuilt) return;
+
+    const targetBearing = (Math.atan2(farStation.x - 0.5, 0.5 - farStation.y) * 180 / Math.PI + 360) % 360;
+    const angularDifference = Math.abs(((state.bearing - targetBearing + 540) % 360) - 180);
+    const bearingAligned = angularDifference <= 0.65;
+    const aim = getAimPosition();
+    const elevationError = Math.abs(aim.y - farStation.y) * state.height;
+    const elevationAligned = elevationError <= 3;
+
+    if (bearingAligned && elevationAligned) {
+      state.alignmentHold = Math.min(alignmentHoldDuration, state.alignmentHold + delta);
+    } else {
+      state.alignmentHold = 0;
     }
+
+    if (state.alignmentHold >= alignmentHoldDuration) {
+      state.viaductBuilt = true;
+      viaductStatus.textContent = "Alignment held · the viaduct is stable.";
+    } else if (bearingAligned && elevationAligned) {
+      viaductStatus.textContent = `Hold steady · ${Math.round(state.alignmentHold / alignmentHoldDuration * 100)}%`;
+    } else if (bearingAligned) {
+      viaductStatus.textContent = "Bearing locked · level the sight at the far station.";
+    } else {
+      const degrees = Math.floor(targetBearing);
+      const minutes = Math.round((targetBearing - degrees) * 60);
+      const nextDegrees = minutes === 60 ? (degrees + 1) % 360 : degrees;
+      const nextMinutes = minutes === 60 ? 0 : minutes;
+      viaductStatus.textContent = `Set azimuth ${String(nextDegrees).padStart(3, "0")}° ${String(nextMinutes).padStart(2, "0")}′.`;
+    }
+
+    const progress = Math.round(state.alignmentHold / alignmentHoldDuration * 100);
+    alignmentProgress.setAttribute("aria-valuenow", String(progress));
+    alignmentProgressFill.style.width = `${progress}%`;
   }
 
   function pointerPosition(event) {
