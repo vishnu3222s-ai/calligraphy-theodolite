@@ -485,6 +485,11 @@
   }
 
   function drawChasm() {
+    if (state.level === "advanced") {
+      drawAdvancedChasm();
+      return;
+    }
+
     const { width, height } = state;
     const leftRim = [
       [0, 0.6], [0.11, 0.57], [0.2, 0.61], [0.31, 0.55],
@@ -554,6 +559,71 @@
     context.moveTo(width * 0.545, height * 0.65);
     context.lineTo(width * 0.54, height * 0.69);
     context.stroke();
+  }
+
+  function drawAdvancedChasm() {
+    const { width, height } = state;
+    const drawBank = (points, fill, stroke) => {
+      context.beginPath();
+      context.moveTo(points[0][0] * width, height);
+      points.forEach(([x, y]) => context.lineTo(x * width, y * height));
+      context.lineTo(points[points.length - 1][0] * width, height);
+      context.closePath();
+      context.fillStyle = fill;
+      context.fill();
+      context.beginPath();
+      context.moveTo(points[0][0] * width, points[0][1] * height);
+      points.forEach(([x, y]) => context.lineTo(x * width, y * height));
+      context.strokeStyle = stroke;
+      context.lineWidth = 1;
+      context.stroke();
+    };
+
+    drawBank(
+      [[0, 0.6], [0.1, 0.57], [0.2, 0.61], [0.28, 0.58], [0.32, 0.68], [0.29, 0.82], [0.35, 1]],
+      "#95836b", "rgba(60, 48, 37, .72)",
+    );
+    drawBank(
+      [[0.65, 1], [0.71, 0.82], [0.68, 0.7], [0.72, 0.58], [0.82, 0.61], [0.91, 0.56], [1, 0.59]],
+      "#8c7a62", "rgba(60, 48, 37, .72)",
+    );
+
+    const abyss = context.createLinearGradient(0, height * 0.57, 0, height);
+    abyss.addColorStop(0, "#5c5144");
+    abyss.addColorStop(0.35, "#36332f");
+    abyss.addColorStop(1, "#242a2a");
+    context.fillStyle = abyss;
+    context.beginPath();
+    context.moveTo(width * 0.28, height * 0.58);
+    context.lineTo(width * 0.72, height * 0.58);
+    context.lineTo(width * 0.68, height * 0.74);
+    context.lineTo(width * 0.72, height * 0.87);
+    context.lineTo(width * 0.65, height);
+    context.lineTo(width * 0.35, height);
+    context.lineTo(width * 0.3, height * 0.83);
+    context.lineTo(width * 0.33, height * 0.7);
+    context.closePath();
+    context.fill();
+
+    context.save();
+    context.strokeStyle = "rgba(229, 210, 175, .38)";
+    context.lineWidth = 0.7;
+    [
+      [[0.29, 0.67], [0.4, 0.71], [0.44, 0.78], [0.5, 0.8]],
+      [[0.71, 0.67], [0.6, 0.71], [0.56, 0.78], [0.5, 0.8]],
+      [[0.32, 0.78], [0.42, 0.82], [0.46, 0.88], [0.5, 0.9]],
+      [[0.68, 0.78], [0.58, 0.82], [0.54, 0.88], [0.5, 0.9]],
+    ].forEach((contour) => {
+      context.beginPath();
+      context.moveTo(contour[0][0] * width, contour[0][1] * height);
+      context.bezierCurveTo(
+        contour[1][0] * width, contour[1][1] * height,
+        contour[2][0] * width, contour[2][1] * height,
+        contour[3][0] * width, contour[3][1] * height,
+      );
+      context.stroke();
+    });
+    context.restore();
   }
 
   function drawAlignmentTargets() {
