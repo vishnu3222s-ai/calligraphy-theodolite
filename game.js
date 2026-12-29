@@ -453,6 +453,46 @@
     context.restore();
   }
 
+  function getMovingObstacle() {
+    if (state.level !== "advanced" || !state.viaductBuilt) return null;
+    const x = 0.405 + Math.sin(state.movingObstacle.phase) * 0.045;
+    const routeHeight = bridgeHeightAt(x, getBridgePoints());
+    if (routeHeight === null) return null;
+    return {
+      x,
+      y: routeHeight - 0.025,
+      radiusX: 11 / state.width,
+      radiusY: 9 / state.height,
+    };
+  }
+
+  function drawMovingObstacle() {
+    const obstacle = getMovingObstacle();
+    if (!obstacle) return;
+    const x = obstacle.x * state.width;
+    const y = obstacle.y * state.height;
+    context.save();
+    context.strokeStyle = "rgba(156, 87, 62, .68)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(x - 15, y + 6);
+    context.lineTo(x - 9, y);
+    context.moveTo(x + 9, y);
+    context.lineTo(x + 15, y + 6);
+    context.stroke();
+    context.fillStyle = "#302925";
+    context.strokeStyle = "#9c573e";
+    context.beginPath();
+    context.ellipse(x, y, 7, 5, 0, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.fillStyle = "#d5b87e";
+    context.beginPath();
+    context.arc(x, y, 1.3, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  }
+
   function drawInkSpill() {
     const spill = state.inkSpill;
     if (!state.viaductBuilt || spill.radius <= 0) return;
@@ -782,6 +822,52 @@
     });
   }
 
+  function traceAdvancedLaserPath(points) {
+    context.beginPath();
+    for (let index = 1; index < points.length; index += 1) {
+      const from = points[index - 1];
+      const to = points[index];
+      let cursor = from.x;
+      context.moveTo(from.x * state.width, from.y * state.height);
+      advancedBridgeGaps.forEach((gap) => {
+        if (gap.end <= from.x || gap.start >= to.x) return;
+        const gapStart = Math.max(gap.start, from.x);
+        const gapEnd = Math.min(gap.end, to.x);
+        if (gapStart > cursor) {
+          const height = bridgeHeightAt(gapStart, [from, to]);
+          context.lineTo(gapStart * state.width, height * state.height);
+        }
+        cursor = Math.max(cursor, gapEnd);
+        const height = bridgeHeightAt(cursor, [from, to]);
+        context.moveTo(cursor * state.width, height * state.height);
+      });
+      if (cursor < to.x) context.lineTo(to.x * state.width, to.y * state.height);
+    }
+  }
+
+  function drawAdvancedSteppingPlatforms() {
+    getAdvancedSteppingPlatforms().forEach((platform) => {
+      const x = platform.start * state.width;
+      const y = platform.y * state.height;
+      const width = (platform.end - platform.start) * state.width;
+      context.save();
+      context.fillStyle = "#d3c09d";
+      context.strokeStyle = "rgba(91, 67, 43, .85)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.roundRect(x, y - 2, width, 8, 2);
+      context.fill();
+      context.stroke();
+      context.strokeStyle = "rgba(255, 242, 211, .75)";
+      context.lineWidth = 0.8;
+      context.beginPath();
+      context.moveTo(x + 3, y);
+      context.lineTo(x + width - 3, y);
+      context.stroke();
+      context.restore();
+    });
+  }
+
   function drawViaduct() {
     if (!state.viaductBuilt) return;
     if (state.level === "advanced") {
@@ -808,13 +894,12 @@
       context.shadowBlur = 12;
       context.strokeStyle = "rgba(231, 183, 99, .78)";
       context.lineWidth = 6;
-      context.beginPath();
-      context.moveTo(activePoints[0].x * state.width, activePoints[0].y * state.height);
-      activePoints.slice(1).forEach((point) => context.lineTo(point.x * state.width, point.y * state.height));
+      traceAdvancedLaserPath(activePoints);
       context.stroke();
       context.shadowBlur = 0;
       context.strokeStyle = "#f4d893";
       context.lineWidth = 2.2;
+      traceAdvancedLaserPath(activePoints);
       context.stroke();
       context.strokeStyle = "rgba(105, 75, 43, .82)";
       context.lineWidth = 1;
@@ -824,6 +909,7 @@
       context.lineTo(relay.x * state.width, relay.y * state.height + 5);
       context.stroke();
       context.restore();
+      drawAdvancedSteppingPlatforms();
       return;
     }
 
