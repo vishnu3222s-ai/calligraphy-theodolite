@@ -465,9 +465,10 @@
   }
 
   function drawAlignmentTargets() {
+    const target = getTargetStation();
     const stations = [
-      { ...viaductStart, color: "#b69a69" },
-      { ...farStation, color: state.viaductBuilt ? "#d9bf83" : rust },
+      { ...viaductStart, color: state.viaductBuilt ? "#d9bf83" : target === viaductStart ? rust : "#b69a69" },
+      { ...farStation, color: state.viaductBuilt ? "#d9bf83" : target === farStation ? rust : "#b69a69" },
     ];
     stations.forEach((station) => {
       const x = station.x * state.width;
@@ -500,7 +501,8 @@
       context.save();
       context.fillStyle = "rgba(66, 54, 41, .78)";
       context.font = "7px 'DM Mono', monospace";
-      context.fillText("FAR STATION", state.width * (farStation.x + 0.02), state.height * (farStation.y - 0.035));
+      const stationLabel = target === farStation ? "EAST STATION" : "WEST STATION";
+      context.fillText(stationLabel, state.width * (target.x + 0.02), state.height * (target.y - 0.035));
       context.restore();
     }
   }
@@ -719,6 +721,21 @@
     updateComboDisplay(`Clean crossing · +${earnedMarks} ink · ${timeBonusText}.`);
     state.player.lastPlatform = destination;
     state.player.crossingOrigin = null;
+
+    if (state.tutorialStep === 1 || state.tutorialStep === 3) {
+      state.tutorialStep += 1;
+      state.inkTier = state.tutorialStep === 2 ? 1 : 2;
+      state.viaductBuilt = false;
+      state.alignmentHold = 0;
+      state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
+      inkTide.hidden = true;
+      alignmentProgress.setAttribute("aria-valuenow", "0");
+      alignmentProgressFill.style.width = "0";
+      updateTutorialDisplay();
+    } else if (state.tutorialStep === 5) {
+      state.tutorialStep = tutorialLessons.length;
+      updateTutorialDisplay();
+    }
   }
 
   function updatePlayer(delta) {
