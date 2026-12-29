@@ -105,6 +105,7 @@
     inkTier: 0,
     selectedLane: "upper",
     advancedPuzzleIndex: 0,
+    advancedPairIndex: 0,
     advancedComplete: false,
     inkSpill: { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 },
     comboCount: 0,
@@ -218,21 +219,44 @@
     ];
   }
 
+  function getAdvancedSightTargets() {
+    const offset = 10 / Math.max(1, state.width);
+    return getAdvancedTargets().flatMap((target, anchorIndex) => [
+      {
+        x: target.x - offset,
+        y: target.y,
+        label: `${target.label} · POINT A`,
+        marker: `${anchorIndex + 1}A`,
+      },
+      {
+        x: target.x + offset,
+        y: target.y,
+        label: `${target.label} · POINT B`,
+        marker: `${anchorIndex + 1}B`,
+      },
+    ]);
+  }
+
   function getTargetStation() {
     if (state.level === "advanced") {
-      return getAdvancedTargets()[Math.min(state.advancedPuzzleIndex, 2)];
+      const targetIndex = state.advancedPuzzleIndex * 2 + state.advancedPairIndex;
+      return getAdvancedSightTargets()[Math.min(targetIndex, 5)];
     }
     return state.player.lastPlatform === "west" ? farStation : viaductStart;
   }
 
   function updateTutorialDisplay() {
     if (state.level === "advanced") {
+      const locksCompleted = state.advancedPuzzleIndex * 2 + state.advancedPairIndex;
       const progress = state.advancedComplete
         ? 100
         : state.viaductBuilt
           ? 80
-          : Math.round(state.advancedPuzzleIndex / 3 * 70);
-      advancedLaneChoice.hidden = state.viaductBuilt || state.advancedComplete;
+          : Math.round(locksCompleted / 6 * 70);
+      advancedLaneChoice.hidden = state.viaductBuilt
+        || state.advancedComplete
+        || state.advancedPuzzleIndex > 0
+        || state.advancedPairIndex > 0;
       upperLaneButton.setAttribute("aria-pressed", String(state.selectedLane === "upper"));
       lowerLaneButton.setAttribute("aria-pressed", String(state.selectedLane === "lower"));
       advancedLevelButton.textContent = "Restart advanced survey";
@@ -242,16 +266,19 @@
         tutorialTitle.textContent = "A route well measured";
         tutorialCopy.textContent = "The split bridge remains open. Clean crossings build your combo; the ink tide keeps moving.";
       } else if (state.viaductBuilt) {
-        tutorialStepReadout.textContent = "ALIGNMENT SOLVED · 3 / 3";
+        tutorialStepReadout.textContent = "ALIGNMENT SOLVED · 6 / 6";
         tutorialTitle.textContent = `${advancedLanes[state.selectedLane].label.toLowerCase()} lane is live`;
         tutorialCopy.textContent = "Cross the wide chasm on the selected split lane. The active ink spill blocks the center.";
       } else {
         const target = getTargetStation();
-        tutorialStepReadout.textContent = `TARGET ${state.advancedPuzzleIndex + 1} / 3`;
+        const pointLetter = state.advancedPairIndex === 0 ? "A" : "B";
+        tutorialStepReadout.textContent = `ANCHOR ${state.advancedPuzzleIndex + 1} / 3 · POINT ${pointLetter}`;
         tutorialTitle.textContent = `Align the ${target.label.toLowerCase()}`;
-        tutorialCopy.textContent = state.advancedPuzzleIndex === 0
-          ? "Choose upper or lower, then sight each beacon in order. All three locks are required to draw the bridge."
-          : "Keep the selected route. Aim at the highlighted beacon and hold steady to solve the next lock.";
+        tutorialCopy.textContent = state.advancedPuzzleIndex === 0 && state.advancedPairIndex === 0
+          ? "Choose a lane, then lock sight points A and B at each of its three anchors. Earlier locks stay solved."
+          : state.advancedPairIndex === 1
+            ? "Point A is locked. Aim at point B and hold steady; earlier locks stay set."
+            : "Both sights at the previous anchor are locked. Pair points A and B here to continue.";
       }
       tutorialProgressTrack.setAttribute("aria-valuenow", String(progress));
       tutorialProgress.style.width = `${progress}%`;
@@ -630,35 +657,36 @@
 
   function drawAlignmentTargets() {
     if (state.level === "advanced") {
-      getAdvancedTargets().forEach((target, index) => {
+      const activeTargetIndex = state.advancedPuzzleIndex * 2 + state.advancedPairIndex;
+      getAdvancedSightTargets().forEach((target, index) => {
         const x = target.x * state.width;
         const y = target.y * state.height;
-        const color = state.viaductBuilt || index < state.advancedPuzzleIndex
+        const color = state.viaductBuilt || index < activeTargetIndex
           ? "#d9bf83"
-          : index === state.advancedPuzzleIndex ? rust : "#8c7a62";
+          : index === activeTargetIndex ? rust : "#8c7a62";
         context.save();
         context.strokeStyle = color;
         context.fillStyle = color;
         context.globalAlpha = 0.9;
         context.lineWidth = 0.9;
         context.beginPath();
-        context.arc(x, y, index === state.advancedPuzzleIndex && !state.viaductBuilt ? 7 : 5, 0, Math.PI * 2);
+        context.arc(x, y, index === activeTargetIndex && !state.viaductBuilt ? 7 : 4, 0, Math.PI * 2);
         context.stroke();
         context.beginPath();
-        context.moveTo(x - 9, y);
-        context.lineTo(x - 3, y);
-        context.moveTo(x + 3, y);
-        context.lineTo(x + 9, y);
-        context.moveTo(x, y - 9);
-        context.lineTo(x, y - 3);
-        context.moveTo(x, y + 3);
-        context.lineTo(x, y + 9);
+        context.moveTo(x - 7, y);
+        context.lineTo(x - 2, y);
+        context.moveTo(x + 2, y);
+        context.lineTo(x + 7, y);
+        context.moveTo(x, y - 7);
+        context.lineTo(x, y - 2);
+        context.moveTo(x, y + 2);
+        context.lineTo(x, y + 7);
         context.stroke();
         context.beginPath();
         context.arc(x, y, 1.5, 0, Math.PI * 2);
         context.fill();
         context.font = "6px 'DM Mono', monospace";
-        context.fillText(`${index + 1} · ${target.label}`, x + 11, y - 7);
+        context.fillText(target.marker, x + 6, y - 6);
         context.restore();
       });
       return;
@@ -1458,7 +1486,23 @@
 
     if (state.alignmentHold >= holdDuration) {
       if (state.level === "advanced" && state.advancedPuzzleIndex < 2) {
-        state.advancedPuzzleIndex += 1;
+        if (state.advancedPairIndex === 0) {
+          state.advancedPairIndex = 1;
+        } else {
+          state.advancedPuzzleIndex += 1;
+          state.advancedPairIndex = 0;
+        }
+        state.alignmentHold = 0;
+        const nextTarget = getTargetStation();
+        viaductStatus.textContent = `Target locked · sight the ${nextTarget.label.toLowerCase()}.`;
+        alignmentProgress.setAttribute("aria-valuenow", "0");
+        alignmentProgressFill.style.width = "0";
+        updateTutorialDisplay();
+        return;
+      }
+
+      if (state.level === "advanced" && state.advancedPairIndex === 0) {
+        state.advancedPairIndex = 1;
         state.alignmentHold = 0;
         const nextTarget = getTargetStation();
         viaductStatus.textContent = `Target locked · sight the ${nextTarget.label.toLowerCase()}.`;
@@ -1471,8 +1515,9 @@
       state.viaductBuilt = true;
       if (state.level === "advanced") {
         state.advancedPuzzleIndex = 3;
+        state.advancedPairIndex = 0;
         state.inkTier = 2;
-        viaductStatus.textContent = "Three targets locked · the split bridge is stable.";
+        viaductStatus.textContent = "All six paired sights locked · the split bridge is stable.";
       } else {
         viaductStatus.textContent = `Alignment held · the ${target === farStation ? "east" : "west"} bridge is stable.`;
       }
@@ -1537,7 +1582,11 @@
   }
 
   function selectAdvancedLane(lane) {
-    if (state.level !== "advanced" || state.viaductBuilt || state.advancedPuzzleIndex > 0 || state.timeExpired) return;
+    if (state.level !== "advanced"
+      || state.viaductBuilt
+      || state.advancedPuzzleIndex > 0
+      || state.advancedPairIndex > 0
+      || state.timeExpired) return;
     state.selectedLane = lane;
     updateTutorialDisplay();
     updateAlignmentChallenge(0);
@@ -1562,6 +1611,7 @@
     state.inkTier = 0;
     state.selectedLane = "upper";
     state.advancedPuzzleIndex = 0;
+    state.advancedPairIndex = 0;
     state.advancedComplete = false;
     state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
     inkTide.hidden = true;
@@ -1588,7 +1638,7 @@
     alignmentProgressFill.style.width = "0";
     updateRegionReadout(state.player.x);
     mapLocationLabel.textContent = level === "advanced" ? "THE SPLIT CHASM" : "THE WESTERN REACH";
-    mapTitle.textContent = level === "advanced" ? "Three locks, two routes" : "A study in elevation";
+    mapTitle.textContent = level === "advanced" ? "Paired sights, two routes" : "A study in elevation";
     updateComboDisplay("Cross both ridges cleanly to build a streak.");
     updateTutorialDisplay();
     updateBearing();
