@@ -617,7 +617,7 @@
       }
     }
 
-    if (player.grounded && direction) player.walkTime += delta;
+    if (player.grounded && player.vx !== 0) player.walkTime += delta;
     if (player.grounded && player.x <= 0.4) {
       player.checkpointX = Math.min(player.x, 0.37);
     } else if (player.grounded && player.x >= 0.59) {
