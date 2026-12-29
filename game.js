@@ -844,11 +844,21 @@
   }
 
   function terrainHeightAt(x) {
-    if (state.viaductBuilt && x > viaductStart.x && x < farStation.x) {
-      const progress = (x - viaductStart.x) / (farStation.x - viaductStart.x);
-      return viaductStart.y + (farStation.y - viaductStart.y) * progress;
+    const bridgeStart = getBridgeStart();
+    const bridgeEnd = getBridgeEnd();
+    const bridgePoints = getBridgePoints();
+    if (state.viaductBuilt && x >= bridgeStart.x && x <= bridgeEnd.x) {
+      for (let index = 1; index < bridgePoints.length; index += 1) {
+        const from = bridgePoints[index - 1];
+        const to = bridgePoints[index];
+        if (x >= from.x && x <= to.x) {
+          const progress = (x - from.x) / (to.x - from.x);
+          return from.y + (to.y - from.y) * progress;
+        }
+      }
     }
-    const points = x <= 0.4 ? leftGround : x >= 0.59 ? rightGround : null;
+    const [westGround, eastGround] = getGroundSegments();
+    const points = x <= bridgeStart.x ? westGround : x >= bridgeEnd.x ? eastGround : null;
     if (!points) return null;
     for (let index = 1; index < points.length; index += 1) {
       const [x2, y2] = points[index];
@@ -865,10 +875,11 @@
     const left = Math.max(0, x - halfWidth);
     const right = Math.min(1, x + halfWidth);
     const samples = [left, x, right];
-    [...leftGround, ...rightGround].forEach(([pointX]) => {
+    const groundSegments = getGroundSegments();
+    [...groundSegments[0], ...groundSegments[1]].forEach(([pointX]) => {
       if (pointX >= left && pointX <= right) samples.push(pointX);
     });
-    [viaductStart.x, farStation.x].forEach((pointX) => {
+    getBridgePoints().forEach(({ x: pointX }) => {
       if (pointX >= left && pointX <= right) samples.push(pointX);
     });
 
