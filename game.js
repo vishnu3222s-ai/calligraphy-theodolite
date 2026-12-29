@@ -569,12 +569,13 @@
       { center: 0.685, phaseOffset: Math.PI / 2, amplitude: 0.015 },
     ].map(({ center, phaseOffset, amplitude }) => {
       const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * amplitude;
+      const scale = characterSize().scale / 1.15;
       const routeHeight = bridgeHeightAt(x, getBridgePoints());
       return routeHeight === null ? null : {
         x,
         y: routeHeight - 0.025,
-        radiusX: 8 / state.width,
-        radiusY: 6 / state.height,
+        radiusX: 8 * scale / state.width,
+        radiusY: 6 * scale / state.height,
       };
     }).filter(Boolean);
   }
@@ -588,24 +589,25 @@
     getMovingObstacles().forEach((obstacle) => {
       const x = obstacle.x * state.width;
       const y = obstacle.y * state.height;
+      const scale = characterSize().scale / 1.15;
       context.save();
       context.strokeStyle = "rgba(156, 87, 62, .68)";
       context.lineWidth = 1;
       context.beginPath();
-      context.moveTo(x - 15, y + 6);
-      context.lineTo(x - 9, y);
-      context.moveTo(x + 9, y);
-      context.lineTo(x + 15, y + 6);
+      context.moveTo(x - 15 * scale, y + 6 * scale);
+      context.lineTo(x - 9 * scale, y);
+      context.moveTo(x + 9 * scale, y);
+      context.lineTo(x + 15 * scale, y + 6 * scale);
       context.stroke();
       context.fillStyle = "#302925";
       context.strokeStyle = "#9c573e";
       context.beginPath();
-      context.ellipse(x, y, 7, 5, 0, 0, Math.PI * 2);
+      context.ellipse(x, y, 7 * scale, 5 * scale, 0, 0, Math.PI * 2);
       context.fill();
       context.stroke();
       context.fillStyle = "#d5b87e";
       context.beginPath();
-      context.arc(x, y, 1.3, 0, Math.PI * 2);
+      context.arc(x, y, 1.3 * scale, 0, Math.PI * 2);
       context.fill();
       context.restore();
     });
@@ -1152,7 +1154,7 @@
   }
 
   function characterSize() {
-    const scale = Math.max(0.72, Math.min(1.15, state.width / 560));
+    const scale = Math.max(0.6, Math.min(1.15, state.width / 560));
     return { width: 22 * scale, height: 37 * scale, scale };
   }
 
