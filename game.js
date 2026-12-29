@@ -25,13 +25,18 @@
   const inkTide = document.querySelector("#ink-tide");
   const inkTideStatus = document.querySelector("#ink-tide-status");
   const inkTideFill = document.querySelector("#ink-tide-fill");
+  const tutorialStepReadout = document.querySelector("#tutorial-step");
+  const tutorialTitle = document.querySelector("#tutorial-title");
+  const tutorialCopy = document.querySelector("#tutorial-copy");
+  const tutorialProgress = document.querySelector("#tutorial-progress");
+  const tutorialProgressTrack = document.querySelector(".tutorial-card__track");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
   }
 
   function updateInkSpill(delta) {
-    if (!state.viaductBuilt || state.timeExpired) return;
+    if (!state.viaductBuilt || state.timeExpired || state.inkTier === 0) return;
     const spill = state.inkSpill;
     const phase = inkSpillPhases[spill.phase];
     spill.phaseTime += delta;
@@ -47,12 +52,13 @@
     }
 
     const progress = Math.min(1, spill.phaseTime / inkSpillPhases[spill.phase].duration);
+    const activeRadius = inkSpillRadiusForTier();
     if (spill.phase === "warning") {
       spill.radius = 0.012 + progress * 0.008;
     } else if (spill.phase === "spreading") {
-      spill.radius = 0.02 + progress * (maxInkSpillRadius - 0.02);
+      spill.radius = 0.02 + progress * (activeRadius - 0.02);
     } else if (spill.phase === "drying") {
-      spill.radius = maxInkSpillRadius * (1 - progress);
+      spill.radius = activeRadius * (1 - progress);
     } else {
       spill.radius = 0;
     }
@@ -125,7 +131,68 @@
     drying: { duration: 4, label: "DRYING · PATH CLEARING" },
   };
   const maxInkSpillRadius = 0.072;
+  const tutorialLessons = [
+    {
+      title: "Align the first station",
+      copy: "Aim at the red station. This first lock is forgiving; use the canvas or fine controls.",
+    },
+    {
+      title: "Cross the calm bridge",
+      copy: "Walk or jump to the eastern ridge. The first crossing has no ink hazard.",
+    },
+    {
+      title: "Sight back across",
+      copy: "From the eastern ridge, align the western station to build a return bridge.",
+    },
+    {
+      title: "Meet a small ink tide",
+      copy: "Cross back over the narrow spill. Jump it, or wait for the ink to dry.",
+    },
+    {
+      title: "Align for the final bridge",
+      copy: "On the western ridge, aim at the eastern station again. The next tide spreads farther.",
+    },
+    {
+      title: "Cross the wider spill",
+      copy: "Leap across the growing ink and land on the eastern ridge to finish training.",
+    },
+  ];
 
+  function inkSpillRadiusForTier() {
+    return state.inkTier >= 2 ? maxInkSpillRadius : state.inkTier === 1 ? 0.045 : 0;
+  }
+
+  function getTargetStation() {
+    return state.player.lastPlatform === "west" ? farStation : viaductStart;
+  }
+
+  function updateTutorialDisplay() {
+    const completed = state.tutorialStep >= tutorialLessons.length;
+    const progress = completed ? 100 : Math.round(state.tutorialStep / tutorialLessons.length * 100);
+    if (completed) {
+      tutorialStepReadout.textContent = "TRAINING COMPLETE";
+      tutorialTitle.textContent = "The field is yours";
+      tutorialCopy.textContent = "Full ink tides remain. Keep crossing cleanly to build your combo.";
+    } else {
+      const lesson = tutorialLessons[state.tutorialStep];
+      tutorialStepReadout.textContent = `LESSON ${String(state.tutorialStep + 1).padStart(2, "0")} / 06`;
+      tutorialTitle.textContent = lesson.title;
+      tutorialCopy.textContent = lesson.copy;
+    }
+    tutorialProgressTrack.setAttribute("aria-valuenow", String(progress));
+    tutorialProgress.style.width = `${progress}%`;
+  }
+
+  function beginInkSpillLesson() {
+    if (state.inkTier === 0) {
+      state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
+      inkTide.hidden = true;
+      return;
+    }
+    const radius = 0.02 + 0.6 / inkSpillPhases.spreading.duration * (inkSpillRadiusForTier() - 0.02);
+    state.inkSpill = { phase: "spreading", phaseTime: 0.6, radius, lastSecond: -1 };
+    inkTide.hidden = false;
+  }
   function seededNoise(seed) {
     let value = seed;
     return () => {
