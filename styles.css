@@ -212,6 +212,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .tutorial-card__copy { color: var(--ink-soft); font: 7px/1.5 var(--mono); }
 .tutorial-card__track { display: block; height: 3px; margin-top: 2px; overflow: hidden; background: rgba(91, 75, 53, .14); }
 .tutorial-card__track > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--rust), #d4b674); transition: width 180ms ease; }
+.lane-choice { display: flex; flex-direction: column; gap: 5px; }
+.lane-choice[hidden], .tutorial-launch[hidden] { display: none; }
+.lane-choice__label { color: var(--ink-faint); font: 6px var(--mono); letter-spacing: .08em; }
+.lane-choice > div { display: flex; gap: 4px; }
+.lane-choice button, .tutorial-launch { padding: 5px 6px; border: 1px solid var(--line); background: rgba(245, 239, 226, .7); color: var(--ink-soft); cursor: pointer; font: 7px var(--mono); }
+.lane-choice button[aria-pressed="true"] { border-color: var(--rust); color: var(--rust); background: rgba(156, 87, 62, .08); }
+.tutorial-launch { width: 100%; border-color: rgba(156, 87, 62, .35); color: var(--rust); text-align: left; }
+.lane-choice button:hover, .tutorial-launch:hover { background: rgba(156, 87, 62, .1); }
 .combo-card { width: 100%; margin-top: 3px; padding: 10px 9px; border: 1px solid rgba(156, 87, 62, .28); background: rgba(156, 87, 62, .045); }
 .combo-card__label { color: var(--rust); font: 7px var(--mono); letter-spacing: .12em; }
 .combo-card__score { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0; }
