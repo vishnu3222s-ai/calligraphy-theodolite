@@ -1463,12 +1463,13 @@
     const target = getTargetStation();
     const targetBearing = (Math.atan2(target.x - 0.5, 0.5 - target.y) * 180 / Math.PI + 360) % 360;
     const angularDifference = Math.abs(((state.bearing - targetBearing + 540) % 360) - 180);
-    const tutorialActive = state.tutorialStep < tutorialLessons.length;
-    const bearingAligned = angularDifference <= (tutorialActive ? 2.5 : 0.65);
+    const tutorialActive = state.level === "tutorial" && state.tutorialStep < tutorialLessons.length;
+    const bearingTolerance = state.level === "advanced" ? 0.5 : tutorialActive ? 2.5 : 0.65;
+    const bearingAligned = angularDifference <= bearingTolerance;
     const aim = getAimPosition();
     const elevationError = Math.abs(aim.y - target.y) * state.height;
-    const elevationAligned = elevationError <= (tutorialActive ? 14 : 3);
-    const holdDuration = tutorialActive ? 0.65 : alignmentHoldDuration;
+    const elevationAligned = elevationError <= (state.level === "advanced" ? 2 : tutorialActive ? 14 : 3);
+    const holdDuration = state.level === "advanced" ? 1 : tutorialActive ? 0.65 : alignmentHoldDuration;
 
     if (bearingAligned && elevationAligned) {
       state.alignmentHold = Math.min(holdDuration, state.alignmentHold + delta);
@@ -1477,23 +1478,46 @@
     }
 
     if (state.alignmentHold >= holdDuration) {
-      state.viaductBuilt = true;
-      viaductStatus.textContent = `Alignment held · the ${target === farStation ? "east" : "west"} bridge is stable.`;
-      beginInkSpillLesson();
-      if (state.tutorialStep === 0 || state.tutorialStep === 2 || state.tutorialStep === 4) {
-        state.tutorialStep += 1;
+      if (state.level === "advanced" && state.advancedPuzzleIndex < 2) {
+        state.advancedPuzzleIndex += 1;
+        state.alignmentHold = 0;
+        const nextTarget = getTargetStation();
+        viaductStatus.textContent = `Target locked · sight the ${nextTarget.label.toLowerCase()}.`;
+        alignmentProgress.setAttribute("aria-valuenow", "0");
+        alignmentProgressFill.style.width = "0";
         updateTutorialDisplay();
+        return;
       }
+
+      state.viaductBuilt = true;
+      if (state.level === "advanced") {
+        state.advancedPuzzleIndex = 3;
+        state.inkTier = 2;
+        viaductStatus.textContent = "Three targets locked · the split bridge is stable.";
+      } else {
+        viaductStatus.textContent = `Alignment held · the ${target === farStation ? "east" : "west"} bridge is stable.`;
+      }
+      beginInkSpillLesson();
+      if (tutorialActive && (state.tutorialStep === 0 || state.tutorialStep === 2 || state.tutorialStep === 4)) {
+        state.tutorialStep += 1;
+      }
+      updateTutorialDisplay();
     } else if (bearingAligned && elevationAligned) {
       viaductStatus.textContent = "Hold steady · stabilizing the viaduct.";
     } else if (bearingAligned) {
-      viaductStatus.textContent = `Bearing locked · level the sight at the ${target === farStation ? "east" : "west"} station.`;
+      const targetName = state.level === "advanced"
+        ? target.label.toLowerCase()
+        : `${target === farStation ? "east" : "west"} station`;
+      viaductStatus.textContent = `Bearing locked · level the sight at the ${targetName}.`;
     } else {
       const degrees = Math.floor(targetBearing);
       const minutes = Math.round((targetBearing - degrees) * 60);
       const nextDegrees = minutes === 60 ? (degrees + 1) % 360 : degrees;
       const nextMinutes = minutes === 60 ? 0 : minutes;
-      viaductStatus.textContent = `Aim at ${target === farStation ? "east" : "west"} station · ${String(nextDegrees).padStart(3, "0")}° ${String(nextMinutes).padStart(2, "0")}′.`;
+      const targetName = state.level === "advanced"
+        ? target.label.toLowerCase()
+        : `${target === farStation ? "east" : "west"} station`;
+      viaductStatus.textContent = `Aim at ${targetName} · ${String(nextDegrees).padStart(3, "0")}° ${String(nextMinutes).padStart(2, "0")}′.`;
     }
 
     const progress = Math.round(state.alignmentHold / holdDuration * 100);
