@@ -6,7 +6,6 @@
   const sightTool = document.querySelector("#sight-tool");
   const inkTool = document.querySelector("#ink-tool");
   const clearButton = document.querySelector("#clear-button");
-  const soundToggle = document.querySelector("#sound-toggle");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -254,10 +253,6 @@
     state.currentStroke = null;
     drawScene();
   });
-  soundToggle.addEventListener("click", () => {
-    soundToggle.setAttribute("aria-pressed", String(soundToggle.getAttribute("aria-pressed") !== "true"));
-  });
-
   window.addEventListener("resize", resizeCanvas);
   resizeCanvas();
   updateBearing(state.pointer);
