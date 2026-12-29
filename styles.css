@@ -105,6 +105,43 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 
 .map { min-width: 0; padding: 24px 27px 19px; display: flex; flex-direction: column; }
 .map__topline { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 15px; }
+.game-hud {
+  display: grid;
+  grid-template-columns: minmax(92px, 1fr) minmax(72px, .7fr) minmax(90px, .8fr) minmax(135px, 1.35fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 11px;
+  padding: 8px 10px;
+  border: 1px solid rgba(113, 103, 88, .3);
+  background: rgba(245, 239, 226, .72);
+  box-shadow: inset 0 1px rgba(255, 252, 243, .72);
+}
+.game-hud__level, .game-hud__combo, .game-hud__progress { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.game-hud__label { color: var(--ink-faint); font: 7px var(--mono); letter-spacing: .1em; }
+.game-hud__level strong { color: var(--rust); font: 12px var(--serif); letter-spacing: .04em; }
+.game-hud .map__timer { align-items: flex-start; gap: 3px; padding: 0 10px 0 0; border-right: 1px solid var(--line); border-left: 0; }
+.game-hud .map__timer > span { font-size: 7px; }
+.game-hud .map__timer strong { font-size: 17px; }
+.game-hud__combo { padding-left: 2px; }
+.game-hud__combo > div { display: flex; align-items: baseline; gap: 8px; }
+.game-hud__combo > div strong { color: var(--ink); font: 20px var(--serif); }
+.game-hud__combo > div span { color: var(--ink-soft); font: 7px var(--mono); }
+.game-hud__combo > span:last-child { overflow: hidden; color: var(--ink-faint); font: 6px/1.35 var(--mono); text-overflow: ellipsis; white-space: nowrap; }
+.game-hud__progress-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.game-hud__progress-heading > strong { color: var(--ink); font: 10px var(--mono); font-variant-numeric: tabular-nums; }
+.game-hud__progress-track { display: block; height: 4px; overflow: hidden; border: 1px solid rgba(91, 75, 53, .16); background: rgba(91, 75, 53, .09); }
+.game-hud__progress-track > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--rust), #d4b674); transition: width 120ms linear; }
+.game-hud__region { overflow: hidden; color: var(--ink-faint); font: 6px var(--mono); letter-spacing: .08em; text-overflow: ellipsis; white-space: nowrap; }
+.game-hud__restart {
+  padding: 7px 9px;
+  border: 1px solid rgba(156, 87, 62, .38);
+  background: rgba(156, 87, 62, .06);
+  color: var(--rust);
+  cursor: pointer;
+  font: 7px var(--mono);
+  letter-spacing: .08em;
+}
+.game-hud__restart:hover { background: rgba(156, 87, 62, .14); }
 .map__location { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .map__eyebrow { color: var(--rust); font-size: 8px; }
 .map__title { font: 22px var(--serif); }
@@ -222,12 +259,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .lane-choice button[aria-pressed="true"] { border-color: var(--rust); color: var(--rust); background: rgba(156, 87, 62, .08); }
 .tutorial-launch { width: 100%; border-color: rgba(156, 87, 62, .35); color: var(--rust); text-align: left; }
 .lane-choice button:hover, .tutorial-launch:hover { background: rgba(156, 87, 62, .1); }
-.combo-card { width: 100%; margin-top: 3px; padding: 10px 9px; border: 1px solid rgba(156, 87, 62, .28); background: rgba(156, 87, 62, .045); }
-.combo-card__label { color: var(--rust); font: 7px var(--mono); letter-spacing: .12em; }
-.combo-card__score { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0; }
-.combo-card__score strong { font: 23px var(--serif); color: var(--ink); }
-.combo-card__score span { color: var(--ink-soft); font: 8px var(--mono); }
-.combo-card__message { display: block; color: var(--ink-faint); font: 7px/1.5 var(--mono); letter-spacing: .015em; }
 .rail__colophon { margin-top: auto; padding-top: 22px; color: var(--ink-faint); font-size: 7px; line-height: 1.9; }
 .rail__colophon span { font-family: var(--serif); font-size: 10px; letter-spacing: 0; font-style: italic; color: var(--ink-soft); }
 
@@ -255,6 +286,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .map__telemetry { gap: 10px; }
   .map__timer { padding-left: 8px; }
   .map__timer strong { font-size: 16px; }
+  .game-hud { grid-template-columns: minmax(75px, 1fr) auto minmax(70px, .8fr); gap: 8px; padding: 8px; }
+  .game-hud__level { grid-column: 1; grid-row: 1; }
+  .game-hud .map__timer { grid-column: 2; grid-row: 1; padding-right: 8px; }
+  .game-hud__restart { grid-column: 3; grid-row: 1; justify-self: end; }
+  .game-hud__combo { grid-column: 1; grid-row: 2; }
+  .game-hud__progress { grid-column: 2 / 4; grid-row: 2; }
   .map__footer { gap: 9px; flex-wrap: wrap; }
   .touch-controls { margin-left: 0; }
   .rail--right { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-top: 1px solid var(--line); border-left: 0; }
@@ -267,9 +304,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .alignment-control__hint { display: none; }
   .reset-button { margin-left: auto; }
   .tutorial-card { width: auto; flex: 1 1 190px; margin-top: 0; }
-  .combo-card { width: auto; flex: 1 1 150px; margin-top: 0; padding: 7px 8px; }
-  .combo-card__score strong { font-size: 19px; }
-  .combo-card__message { max-width: 190px; }
   .footer { font-size: 7px; letter-spacing: .05em; }
 }
 @media (max-width: 470px) {
@@ -286,6 +320,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .map__timer > span { font-size: 6px; }
   .map__timer strong { font-size: 14px; }
   .map__coordinates strong { font-size: 10px; }
+  .game-hud { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; padding: 7px; }
+  .game-hud__level { grid-column: 1; grid-row: 1; }
+  .game-hud .map__timer { grid-column: 2; grid-row: 1; padding-right: 0; border: 0; }
+  .game-hud__combo { grid-column: 1; grid-row: 2; }
+  .game-hud__combo > span:last-child { display: none; }
+  .game-hud__restart { grid-column: 2; grid-row: 2; justify-self: end; }
+  .game-hud__progress { grid-column: 1 / 3; grid-row: 3; }
   .map__footer { justify-content: space-between; gap: 4px; }
   .map__footer > span:first-child { display: none; }
   .map__scale { margin-left: 0; }
