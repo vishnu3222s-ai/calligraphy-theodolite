@@ -9,6 +9,7 @@
   const leftButton = document.querySelector("#move-left");
   const rightButton = document.querySelector("#move-right");
   const jumpButton = document.querySelector("#jump-button");
+  const regionReadout = document.querySelector("#region-readout");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -295,7 +296,7 @@
   function jump() {
     const player = state.player;
     if (!player.grounded) return;
-    player.vy = -430;
+    player.vy = -500;
     player.grounded = false;
   }
 
@@ -306,7 +307,7 @@
     const movingLeft = state.keys.has("left");
     const movingRight = state.keys.has("right");
     const direction = Number(movingRight) - Number(movingLeft);
-    player.vx = direction * 165;
+    player.vx = direction * 210;
     if (direction) player.facing = direction;
 
     if (player.grounded) {
@@ -329,7 +330,7 @@
       player.vy = 0;
     } else {
       player.grounded = false;
-      player.vy += 980 * delta;
+      player.vy += 1050 * delta;
       const nextY = player.y + player.vy * delta / state.height;
       if (floor !== null && player.vy >= 0 && nextY + normalizedHeight >= floor && previousY + normalizedHeight <= floor + 0.02) {
         player.y = floor - normalizedHeight;
@@ -348,6 +349,14 @@
       player.vy = 0;
       player.grounded = true;
     }
+    const region = player.x < 0.34
+      ? "WESTERN RIDGE"
+      : player.x < 0.4
+        ? "CHASM EDGE"
+        : player.x < 0.59
+          ? "THE CHASM"
+          : "EASTERN RIDGE";
+    if (regionReadout.textContent !== region) regionReadout.textContent = region;
   }
 
   function drawCharacter() {
