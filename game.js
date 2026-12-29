@@ -147,6 +147,8 @@
       vy: 0,
       facing: 1,
       grounded: true,
+      jumpBuffer: 0,
+      coyoteTime: 0,
       walkTime: 0,
       checkpointX: 0.15,
       lastPlatform: "west",
@@ -258,6 +260,11 @@
     lower: { label: "LOWER", relayY: 0.71 },
   };
   const alignmentHoldDuration = 1.1;
+  const horizontalSpeedPerCanvasWidth = 0.25;
+  const jumpImpulsePerCanvasHeight = 500 / 440;
+  const gravityPerCanvasHeight = 1050 / 440;
+  const jumpBufferDuration = 0.12;
+  const coyoteTimeDuration = 0.12;
   const inkSpillCenter = 0.5;
   const inkSpillPhases = {
     idle: { duration: 6, label: "CALM · NEXT SPILL" },
@@ -1311,6 +1318,8 @@
     player.vx = 0;
     player.vy = 0;
     player.grounded = true;
+    player.jumpBuffer = 0;
+    player.coyoteTime = 0;
     player.crossingOrigin = null;
     player.lastPlatform = player.x < getBridgeStart().x ? "west" : "east";
     state.landingFeedback = { x: player.x, age: 0 };
@@ -1332,11 +1341,9 @@
 
   function jump() {
     const player = state.player;
-    if (state.timeExpired || !player.grounded) return;
+    if (state.timeExpired) return;
     startTimer();
-    player.vy = -500;
-    player.grounded = false;
-    playGameSound("jump");
+    player.jumpBuffer = jumpBufferDuration;
   }
 
   function updateComboDisplay(message) {
@@ -1383,10 +1390,21 @@
     const normalizedWidth = size.width / state.width;
     const halfWidth = normalizedWidth / 2;
     const normalizedHeight = size.height / state.height;
+    player.jumpBuffer = Math.max(0, player.jumpBuffer - delta);
+    player.coyoteTime = player.grounded
+      ? coyoteTimeDuration
+      : Math.max(0, player.coyoteTime - delta);
+    if (player.jumpBuffer > 0 && (player.grounded || player.coyoteTime > 0)) {
+      player.vy = -jumpImpulsePerCanvasHeight * state.height;
+      player.grounded = false;
+      player.jumpBuffer = 0;
+      player.coyoteTime = 0;
+      playGameSound("jump");
+    }
     const movingLeft = state.keys.has("left");
     const movingRight = state.keys.has("right");
     const direction = Number(movingRight) - Number(movingLeft);
-    player.vx = direction * 210;
+    player.vx = direction * state.width * horizontalSpeedPerCanvasWidth;
     if (direction) player.facing = direction;
 
     let wasGrounded = player.grounded;
@@ -1449,7 +1467,7 @@
     }
 
     if (!wasGrounded) {
-      nextVelocityY += 1050 * delta;
+      nextVelocityY += gravityPerCanvasHeight * state.height * delta;
       nextY = player.y + nextVelocityY * delta / state.height;
       if (nextY < 0) {
         nextY = 0;
@@ -1492,7 +1510,7 @@
     if (player.grounded) {
       player.vy = 0;
     } else {
-      player.vx = direction * 210;
+      player.vx = direction * state.width * horizontalSpeedPerCanvasWidth;
     }
 
     if (player.grounded && player.vx !== 0) player.walkTime += delta;
@@ -2022,6 +2040,8 @@
     state.player.vy = 0;
     state.player.facing = 1;
     state.player.grounded = true;
+    state.player.jumpBuffer = 0;
+    state.player.coyoteTime = 0;
     state.player.walkTime = 0;
     state.player.checkpointX = state.player.x;
     state.player.lastPlatform = "west";
