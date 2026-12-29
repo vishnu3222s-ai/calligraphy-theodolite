@@ -111,6 +111,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .map__instruction { max-width: 250px; color: var(--ink-faint); font: 7px var(--mono); letter-spacing: .04em; line-height: 1.35; }
 .alignment-progress { display: block; width: min(220px, 100%); height: 3px; overflow: hidden; background: rgba(91, 75, 53, .14); }
 .alignment-progress > span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--rust), #d4b674); transition: width 80ms linear; }
+.ink-tide { display: flex; flex-direction: column; gap: 4px; width: min(220px, 100%); }
+.ink-tide[hidden] { display: none; }
+.ink-tide__status { color: #584536; font: 7px var(--mono); letter-spacing: .06em; }
+.ink-tide__track { display: block; height: 3px; overflow: hidden; background: rgba(73, 58, 48, .13); }
+.ink-tide__track > span { display: block; width: 0; height: 100%; background: #493a30; transition: width 100ms linear; }
+.ink-tide[data-phase="spreading"] .ink-tide__status,
+.ink-tide[data-phase="spreading"] .ink-tide__track > span { color: var(--rust); background-color: var(--rust); }
 .map__telemetry { display: flex; align-items: flex-end; gap: 18px; }
 .map__coordinates { text-align: right; display: flex; flex-direction: column; gap: 5px; }
 .map__coordinates > span { color: var(--ink-faint); font-size: 8px; }

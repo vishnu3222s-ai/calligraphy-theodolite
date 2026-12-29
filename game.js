@@ -22,9 +22,54 @@
   const timerBonusReadout = document.querySelector("#timer-bonus");
   const timeUpOverlay = document.querySelector("#time-up-overlay");
   const restartButton = document.querySelector("#restart-run");
+  const inkTide = document.querySelector("#ink-tide");
+  const inkTideStatus = document.querySelector("#ink-tide-status");
+  const inkTideFill = document.querySelector("#ink-tide-fill");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
+  }
+
+  function updateInkSpill(delta) {
+    if (!state.viaductBuilt || state.timeExpired) return;
+    const spill = state.inkSpill;
+    const phase = inkSpillPhases[spill.phase];
+    spill.phaseTime += delta;
+    if (spill.phaseTime >= phase.duration) {
+      spill.phaseTime -= phase.duration;
+      spill.phase = {
+        idle: "warning",
+        warning: "spreading",
+        spreading: "drying",
+        drying: "idle",
+      }[spill.phase];
+      spill.lastSecond = -1;
+    }
+
+    const progress = Math.min(1, spill.phaseTime / inkSpillPhases[spill.phase].duration);
+    if (spill.phase === "warning") {
+      spill.radius = 0.012 + progress * 0.008;
+    } else if (spill.phase === "spreading") {
+      spill.radius = 0.02 + progress * (maxInkSpillRadius - 0.02);
+    } else if (spill.phase === "drying") {
+      spill.radius = maxInkSpillRadius * (1 - progress);
+    } else {
+      spill.radius = 0;
+    }
+
+    const currentPhase = inkSpillPhases[spill.phase];
+    const secondsLeft = Math.ceil(currentPhase.duration - spill.phaseTime);
+    if (spill.lastSecond !== secondsLeft) {
+      spill.lastSecond = secondsLeft;
+      inkTideStatus.textContent = `INK TIDE · ${currentPhase.label} · ${String(secondsLeft).padStart(2, "0")}s`;
+      inkTide.dataset.phase = spill.phase;
+      inkTideFill.style.width = `${Math.round(spill.radius / maxInkSpillRadius * 100)}%`;
+    }
+  }
+
+  function inkSpillBlocksPath() {
+    return state.inkSpill.radius >= 0.023
+      && (state.inkSpill.phase === "spreading" || state.inkSpill.phase === "drying");
   }
 
   const initialTimeSeconds = 60;
@@ -42,6 +87,7 @@
     alignment: { x: 0, y: 0 },
     alignmentHold: 0,
     viaductBuilt: false,
+    inkSpill: { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 },
     comboCount: 0,
     inkMarks: 0,
     timeRemaining: initialTimeSeconds,
@@ -71,6 +117,14 @@
   const viaductStart = { x: 0.4, y: 0.58 };
   const farStation = { x: 0.59, y: 0.57 };
   const alignmentHoldDuration = 1.1;
+  const inkSpillCenter = 0.5;
+  const inkSpillPhases = {
+    idle: { duration: 6, label: "CALM · NEXT SPILL" },
+    warning: { duration: 2.5, label: "INK GATHERING" },
+    spreading: { duration: 5, label: "SPREADING · LEAP OR WAIT" },
+    drying: { duration: 4, label: "DRYING · PATH CLEARING" },
+  };
+  const maxInkSpillRadius = 0.072;
 
   function seededNoise(seed) {
     let value = seed;
@@ -180,6 +234,61 @@
     context.arc(scrollWidth * 0.22, scrollHeight * 0.17, scrollHeight * 0.17, 0, Math.PI * 2);
     context.fill();
     context.globalAlpha = 1;
+    context.restore();
+  }
+
+  function drawInkSpill() {
+    const spill = state.inkSpill;
+    if (!state.viaductBuilt || spill.radius <= 0) return;
+
+    const x = inkSpillCenter * state.width;
+    const y = terrainHeightAt(inkSpillCenter) * state.height - 1;
+    const radiusX = spill.radius * state.width;
+    const radiusY = 5 + Math.min(7, spill.radius * 100);
+    const wobble = Math.sin(spill.phaseTime * 4) * 1.4;
+
+    context.save();
+    context.fillStyle = "rgba(35, 29, 27, .88)";
+    context.strokeStyle = "rgba(26, 24, 23, .62)";
+    context.lineWidth = 1;
+    context.shadowColor = "rgba(28, 24, 22, .35)";
+    context.shadowBlur = 5;
+    context.beginPath();
+    context.moveTo(x - radiusX, y + wobble);
+    context.bezierCurveTo(
+      x - radiusX * 0.82, y - radiusY * 1.25,
+      x - radiusX * 0.42, y - radiusY * 0.72,
+      x - radiusX * 0.18, y - radiusY,
+    );
+    context.bezierCurveTo(
+      x + radiusX * 0.28, y - radiusY * 1.18,
+      x + radiusX * 0.82, y - radiusY * 0.58,
+      x + radiusX, y + wobble * 0.4,
+    );
+    context.bezierCurveTo(
+      x + radiusX * 0.75, y + radiusY * 0.82,
+      x + radiusX * 0.22, y + radiusY * 0.58,
+      x, y + radiusY * 0.68,
+    );
+    context.bezierCurveTo(
+      x - radiusX * 0.36, y + radiusY,
+      x - radiusX * 0.8, y + radiusY * 0.55,
+      x - radiusX, y + wobble,
+    );
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.shadowBlur = 0;
+    [
+      [-0.72, -0.75, 1.7],
+      [-0.43, 0.68, 1.1],
+      [0.56, -0.62, 1.4],
+      [0.82, 0.42, 1],
+    ].forEach(([offsetX, offsetY, size]) => {
+      context.beginPath();
+      context.arc(x + radiusX * offsetX, y + radiusY * offsetY, size, 0, Math.PI * 2);
+      context.fill();
+    });
     context.restore();
   }
 
@@ -468,6 +577,24 @@
     const previousY = player.y;
     let nextX = Math.max(0.018, Math.min(0.982, player.x + player.vx * delta / state.width));
     let floor = terrainHeightAt(nextX);
+    const playerHalfWidth = characterSize().width / state.width * 0.45;
+    const spillBlocking = inkSpillBlocksPath();
+    const spillLeft = inkSpillCenter - state.inkSpill.radius - playerHalfWidth - 0.004;
+    const spillRight = inkSpillCenter + state.inkSpill.radius + playerHalfWidth + 0.004;
+    if (spillBlocking && player.grounded
+      && nextX + playerHalfWidth >= inkSpillCenter - state.inkSpill.radius
+      && nextX - playerHalfWidth <= inkSpillCenter + state.inkSpill.radius) {
+      const retreatLeft = previousX < inkSpillCenter || (previousX === inkSpillCenter && direction >= 0);
+      nextX = retreatLeft ? spillLeft : spillRight;
+      player.vx = 0;
+      if (direction > 0) state.keys.delete("right");
+      if (direction < 0) state.keys.delete("left");
+    }
+    if (spillBlocking && !player.grounded
+      && nextX + playerHalfWidth >= inkSpillCenter - state.inkSpill.radius
+      && nextX - playerHalfWidth <= inkSpillCenter + state.inkSpill.radius) {
+      floor = null;
+    }
     if (!player.grounded && floor !== null && player.y + normalizedHeight > floor + 0.025) {
       nextX = previousX;
       floor = terrainHeightAt(nextX);
@@ -680,6 +807,7 @@
     drawFloatingScroll(0.32, 0.44, 0.72, 0.16, "#7b6146");
     drawPaperTexture();
     drawViaduct();
+    drawInkSpill();
 
     state.strokes.forEach((stroke) => line(stroke, ink, 2.2, 0.78));
     if (state.currentStroke) line(state.currentStroke, ink, 2.2, 0.78);
@@ -753,6 +881,7 @@
     updateTimer(elapsed);
     updatePlayer(delta);
     updateAlignmentChallenge(delta);
+    updateInkSpill(delta);
     drawScene();
     window.requestAnimationFrame(startGameLoop);
   }
@@ -856,6 +985,11 @@
     if (state.alignmentHold >= alignmentHoldDuration) {
       state.viaductBuilt = true;
       viaductStatus.textContent = "Alignment held · the viaduct is stable.";
+      state.inkSpill.phase = "idle";
+      state.inkSpill.phaseTime = 0;
+      state.inkSpill.radius = 0;
+      state.inkSpill.lastSecond = -1;
+      inkTide.hidden = false;
     } else if (bearingAligned && elevationAligned) {
       viaductStatus.textContent = "Hold steady · stabilizing the viaduct.";
     } else if (bearingAligned) {
@@ -918,6 +1052,10 @@
     state.alignment = { x: 0, y: 0 };
     state.alignmentHold = 0;
     state.viaductBuilt = false;
+    state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
+    inkTide.hidden = true;
+    inkTideStatus.textContent = "";
+    inkTideFill.style.width = "0";
     state.comboCount = 0;
     state.inkMarks = 0;
     state.player.x = 0.15;
