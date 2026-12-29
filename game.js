@@ -23,8 +23,6 @@
   const timerReadout = document.querySelector("#timer-readout");
   const timerBonusReadout = document.querySelector("#timer-bonus");
   const timeUpOverlay = document.querySelector("#time-up-overlay");
-  const timeUpEyebrow = timeUpOverlay.querySelector(".time-up-overlay__eyebrow");
-  const timeUpTitle = timeUpOverlay.querySelector("strong");
   const restartButton = document.querySelector("#overlay-restart-run");
   const levelActionButton = document.querySelector("#overlay-level-action");
   const hudRestartButton = document.querySelector("#hud-restart-run");
@@ -2095,7 +2093,6 @@
     timerBonusReadout.hidden = true;
     mapTimer.classList.remove("is-urgent", "is-expired");
     renderTimer(surveyTime);
-    timeUpEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
     outcomeEyebrow.textContent = "THE FIELD WINDOW HAS CLOSED";
     outcomeTitle.textContent = "Time to gather your instruments.";
     outcomeCopy.textContent = "The field window has closed. Your next survey is ready when you are.";
