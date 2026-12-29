@@ -25,7 +25,12 @@
   const timeUpOverlay = document.querySelector("#time-up-overlay");
   const timeUpEyebrow = timeUpOverlay.querySelector(".time-up-overlay__eyebrow");
   const timeUpTitle = timeUpOverlay.querySelector("strong");
-  const restartButton = document.querySelector("#restart-run");
+  const restartButton = document.querySelector("#overlay-restart-run");
+  const hudRestartButton = document.querySelector("#hud-restart-run");
+  const currentLevelReadout = document.querySelector("#current-level-readout");
+  const playerProgressValue = document.querySelector("#player-progress-value");
+  const playerProgressTrack = document.querySelector("#player-progress-track");
+  const playerProgressFill = document.querySelector("#player-progress-fill");
   const inkTide = document.querySelector("#ink-tide");
   const inkTideStatus = document.querySelector("#ink-tide-status");
   const inkTideFill = document.querySelector("#ink-tide-fill");
@@ -1124,6 +1129,37 @@
     if (regionReadout.textContent !== region) regionReadout.textContent = region;
   }
 
+  function getCurrentRouteProgress() {
+    const start = getBridgeStart().x;
+    const end = getBridgeEnd().x;
+    const position = Math.max(0, Math.min(1, (state.player.x - start) / (end - start)));
+    if (state.player.crossingOrigin === "east") return 1 - position;
+    if (state.player.crossingOrigin === "west") return position;
+    return state.player.lastPlatform === "east" ? 1 : 0;
+  }
+
+  function getPlayerProgress() {
+    if (state.level === "advanced") {
+      if (state.advancedComplete) return 100;
+      if (state.viaductBuilt) return Math.round(50 + getCurrentRouteProgress() * 50);
+      const locksCompleted = state.advancedPuzzleIndex * 2 + state.advancedPairIndex;
+      return Math.round(locksCompleted / 6 * 50);
+    }
+
+    if (state.tutorialStep >= tutorialLessons.length) return 100;
+    if (state.viaductBuilt) {
+      return Math.round((state.tutorialStep + getCurrentRouteProgress()) / tutorialLessons.length * 100);
+    }
+    return Math.round(state.tutorialStep / tutorialLessons.length * 100);
+  }
+
+  function updateHUDProgress() {
+    const progress = getPlayerProgress();
+    playerProgressValue.textContent = `${progress}%`;
+    playerProgressTrack.setAttribute("aria-valuenow", String(progress));
+    playerProgressFill.style.width = `${progress}%`;
+  }
+
   function returnPlayerToCheckpoint(normalizedHeight, reason) {
     const player = state.player;
     const halfWidth = characterSize().width / state.width / 2;
@@ -1556,6 +1592,7 @@
     updateMovingObstacle(delta);
     updatePlayer(delta);
     updateAlignmentChallenge(delta);
+    updateHUDProgress();
     updateInkSpill(delta);
     drawScene();
     window.requestAnimationFrame(startGameLoop);
@@ -1845,12 +1882,14 @@
     alignmentProgress.setAttribute("aria-valuenow", "0");
     alignmentProgressFill.style.width = "0";
     updateRegionReadout(state.player.x);
+    currentLevelReadout.textContent = level === "advanced" ? "ADVANCED SURVEY" : "TUTORIAL";
     mapLocationLabel.textContent = level === "advanced" ? "THE SPLIT CHASM" : "THE WESTERN REACH";
     mapTitle.textContent = level === "advanced" ? "Narrow window, broken viaduct" : "A study in elevation";
     updateComboDisplay("Cross both ridges cleanly to build a streak.");
     updateTutorialDisplay();
     updateBearing();
     updateAlignmentChallenge(0);
+    updateHUDProgress();
     setTool("sight");
     drawScene();
   }
@@ -1877,6 +1916,7 @@
     drawScene();
   });
   restartButton.addEventListener("click", () => restartRun());
+  hudRestartButton.addEventListener("click", () => restartRun());
   advancedLevelButton.addEventListener("click", () => restartRun("advanced"));
   tutorialLevelButton.addEventListener("click", () => restartRun("tutorial"));
   upperLaneButton.addEventListener("click", () => selectAdvancedLane("upper"));
@@ -1968,5 +2008,6 @@
   drawScene();
   updateBearing();
   updateTutorialDisplay();
+  updateHUDProgress();
   window.requestAnimationFrame(startGameLoop);
 })();
