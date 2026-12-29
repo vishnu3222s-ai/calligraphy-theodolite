@@ -27,6 +27,7 @@
     player: {
       x: 0.15,
       y: 0,
+      vx: 0,
       vy: 0,
       facing: 1,
       grounded: false,
@@ -291,13 +292,71 @@
     return points[points.length - 1][1];
   }
 
+  function jump() {
+    const player = state.player;
+    if (!player.grounded) return;
+    player.vy = -430;
+    player.grounded = false;
+  }
+
+  function updatePlayer(delta) {
+    const player = state.player;
+    const { height } = characterSize();
+    const normalizedHeight = height / state.height;
+    const movingLeft = state.keys.has("left");
+    const movingRight = state.keys.has("right");
+    const direction = Number(movingRight) - Number(movingLeft);
+    player.vx = direction * 165;
+    if (direction) player.facing = direction;
+
+    if (player.grounded) {
+      const currentFloor = terrainHeightAt(player.x);
+      if (currentFloor !== null) player.y = currentFloor - normalizedHeight;
+    }
+
+    const previousX = player.x;
+    const previousY = player.y;
+    let nextX = Math.max(0.018, Math.min(0.982, player.x + player.vx * delta / state.width));
+    let floor = terrainHeightAt(nextX);
+    if (!player.grounded && floor !== null && player.y + normalizedHeight > floor + 0.025) {
+      nextX = previousX;
+      floor = terrainHeightAt(nextX);
+    }
+    player.x = nextX;
+
+    if (player.grounded && floor !== null) {
+      player.y = floor - normalizedHeight;
+      player.vy = 0;
+    } else {
+      player.grounded = false;
+      player.vy += 980 * delta;
+      const nextY = player.y + player.vy * delta / state.height;
+      if (floor !== null && player.vy >= 0 && nextY + normalizedHeight >= floor && previousY + normalizedHeight <= floor + 0.02) {
+        player.y = floor - normalizedHeight;
+        player.vy = 0;
+        player.grounded = true;
+      } else {
+        player.y = nextY;
+      }
+    }
+
+    if (player.grounded && direction) player.walkTime += delta;
+    if (player.y > 1.08) {
+      const spawnFloor = terrainHeightAt(0.15);
+      player.x = 0.15;
+      player.y = spawnFloor - normalizedHeight;
+      player.vy = 0;
+      player.grounded = true;
+    }
+  }
+
   function drawCharacter() {
     const player = state.player;
     const { width, height, scale } = characterSize();
     const x = player.x * state.width;
     const feetY = (player.y + height / state.height) * state.height;
     const stride = player.grounded ? Math.sin(player.walkTime * 13) * 2.2 * scale : 0;
-    const bob = player.grounded && Math.abs(player.vx || 0) > 0 ? Math.abs(Math.sin(player.walkTime * 13)) * scale : 0;
+    const bob = player.grounded && player.vx !== 0 ? Math.abs(Math.sin(player.walkTime * 13)) * scale : 0;
 
     context.save();
     context.translate(x, feetY - bob);
@@ -468,6 +527,15 @@
     context.restore();
   }
 
+  function startGameLoop(timestamp) {
+    if (!startGameLoop.previousTime) startGameLoop.previousTime = timestamp;
+    const delta = Math.min((timestamp - startGameLoop.previousTime) / 1000, 0.04);
+    startGameLoop.previousTime = timestamp;
+    updatePlayer(delta);
+    drawScene();
+    window.requestAnimationFrame(startGameLoop);
+  }
+
   function updateBearing(point) {
     const horizontal = point.x - 0.5;
     const vertical = 0.5 - point.y;
@@ -498,6 +566,47 @@
     canvas.style.cursor = tool === "ink" ? "url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22m4 20 4-1 12-12-3-3L5 16z%22 fill=%22none%22 stroke=%22%23493a30%22 stroke-width=%222%22/%3E%3C/svg%3E') 3 20, crosshair" : "crosshair";
     drawScene();
   }
+
+  function bindMovementButton(button, direction) {
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      state.keys.add(direction);
+      button.setPointerCapture(event.pointerId);
+    });
+    const release = () => state.keys.delete(direction);
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+  }
+
+  window.addEventListener("keydown", (event) => {
+    const movementKeys = {
+      ArrowLeft: "left",
+      KeyA: "left",
+      ArrowRight: "right",
+      KeyD: "right",
+    };
+    const direction = movementKeys[event.code];
+    if (direction) {
+      event.preventDefault();
+      state.keys.add(direction);
+    } else if (["Space", "ArrowUp", "KeyW"].includes(event.code)) {
+      event.preventDefault();
+      if (!event.repeat) jump();
+    }
+  });
+
+  window.addEventListener("keyup", (event) => {
+    if (event.code === "ArrowLeft" || event.code === "KeyA") state.keys.delete("left");
+    if (event.code === "ArrowRight" || event.code === "KeyD") state.keys.delete("right");
+  });
+  window.addEventListener("blur", () => state.keys.clear());
+  bindMovementButton(leftButton, "left");
+  bindMovementButton(rightButton, "right");
+  jumpButton.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    jump();
+  });
 
   canvas.addEventListener("pointermove", (event) => {
     state.pointer = pointerPosition(event);
@@ -538,6 +647,9 @@
     drawScene();
   });
   window.addEventListener("resize", resizeCanvas);
+  const initialFloor = terrainHeightAt(state.player.x);
+  state.player.y = initialFloor - characterSize().height / Math.max(canvas.clientHeight, 1);
   resizeCanvas();
   updateBearing(state.pointer);
+  window.requestAnimationFrame(startGameLoop);
 })();
