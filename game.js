@@ -915,30 +915,6 @@
     return offsetX * offsetX + offsetY * offsetY <= 1;
   }
 
-  function sweptPlayerHitsInkSpill(startX, startY, endX, endY, halfWidth, height, spill) {
-    if (!spill) return false;
-    const footDepth = Math.max(2 / state.height, height * 0.12);
-    const radiusX = spill.radiusX + halfWidth;
-    const radiusY = spill.radiusY + footDepth / 2;
-    const startCenterY = startY + height - footDepth / 2;
-    const endCenterY = endY + height - footDepth / 2;
-    const originX = (startX - spill.x) / radiusX;
-    const originY = (startCenterY - spill.y) / radiusY;
-    const velocityX = (endX - startX) / radiusX;
-    const velocityY = (endCenterY - startCenterY) / radiusY;
-    const quadratic = velocityX * velocityX + velocityY * velocityY;
-    const linear = 2 * (originX * velocityX + originY * velocityY);
-    const constant = originX * originX + originY * originY - 1;
-    if (constant <= 0) return true;
-    if (quadratic === 0) return false;
-
-    const discriminant = linear * linear - 4 * quadratic * constant;
-    if (discriminant < 0) return false;
-    const firstContact = (-linear - Math.sqrt(discriminant)) / (2 * quadratic);
-    const lastContact = (-linear + Math.sqrt(discriminant)) / (2 * quadratic);
-    return lastContact >= 0 && firstContact <= 1;
-  }
-
   function updateRegionReadout(x) {
     if (state.level === "advanced") {
       const start = getBridgeStart().x;
@@ -1100,18 +1076,16 @@
         nextVelocityY = Math.max(0, nextVelocityY);
       }
 
-      if (nextVelocityY >= 0
-        && sweptPlayerHitsInkSpill(previousX, previousY, nextX, nextY, halfWidth, normalizedHeight, spill)) {
-        returnPlayerToCheckpoint(normalizedHeight, "ink");
-        return;
-      }
-
       support = surfaceHeightUnderPlayer(nextX, halfWidth);
       const previousBottom = previousY + normalizedHeight;
       const nextBottom = nextY + normalizedHeight;
       if (nextVelocityY >= 0 && support !== null
         && previousBottom <= support + 0.002 && nextBottom >= support) {
         nextY = support - normalizedHeight;
+        if (playerOverlapsInkSpill(nextX, nextY, halfWidth, normalizedHeight, spill)) {
+          returnPlayerToCheckpoint(normalizedHeight, "ink");
+          return;
+        }
         nextVelocityY = 0;
         player.grounded = true;
       } else {
