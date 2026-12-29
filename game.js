@@ -466,6 +466,11 @@
     };
   }
 
+  function updateMovingObstacle(delta) {
+    if (state.level !== "advanced" || !state.viaductBuilt || state.timeExpired) return;
+    state.movingObstacle.phase = (state.movingObstacle.phase + delta * 1.6) % (Math.PI * 2);
+  }
+
   function drawMovingObstacle() {
     const obstacle = getMovingObstacle();
     if (!obstacle) return;
@@ -1084,6 +1089,14 @@
     return offsetX * offsetX + offsetY * offsetY <= 1;
   }
 
+  function playerOverlapsMovingObstacle(x, y, halfWidth, height, obstacle) {
+    const nearestX = Math.max(x - halfWidth, Math.min(obstacle.x, x + halfWidth));
+    const nearestY = Math.max(y, Math.min(obstacle.y, y + height));
+    const offsetX = (nearestX - obstacle.x) / obstacle.radiusX;
+    const offsetY = (nearestY - obstacle.y) / obstacle.radiusY;
+    return offsetX * offsetX + offsetY * offsetY <= 1;
+  }
+
   function updateRegionReadout(x) {
     if (state.level === "advanced") {
       const start = getBridgeStart().x;
@@ -1123,6 +1136,9 @@
     if (reason === "ink") {
       state.comboCount = 0;
       updateComboDisplay("Caught by the ink spill · streak broken; ink kept.");
+    } else if (reason === "obstacle") {
+      state.comboCount = 0;
+      updateComboDisplay("Struck by the moving ink seal · streak broken; ink kept.");
     } else if (state.comboCount > 0) {
       state.comboCount = 0;
       updateComboDisplay("Streak broken by a fall · ink marks kept.");
@@ -1218,6 +1234,14 @@
       player.grounded = false;
     }
 
+    if (wasGrounded && state.level === "advanced" && state.viaductBuilt && support !== null) {
+      const currentSupport = surfaceHeightUnderPlayer(player.x, halfWidth);
+      if (currentSupport !== null && support < currentSupport - 0.02) {
+        wasGrounded = false;
+        player.grounded = false;
+      }
+    }
+
     if (wasGrounded && support !== null) {
       nextY = support - normalizedHeight;
       if (playerOverlapsInkSpill(nextX, nextY, halfWidth, normalizedHeight, spill)) {
@@ -1265,6 +1289,12 @@
     player.x = nextX;
     player.y = nextY;
     player.vy = nextVelocityY;
+    const movingObstacle = getMovingObstacle();
+    if (movingObstacle
+      && playerOverlapsMovingObstacle(player.x, player.y, halfWidth, normalizedHeight, movingObstacle)) {
+      returnPlayerToCheckpoint(normalizedHeight, "obstacle");
+      return;
+    }
     if (player.y >= 1) {
       returnPlayerToCheckpoint(normalizedHeight, "fall");
       return;
@@ -1447,6 +1477,7 @@
     drawPaperTexture();
     drawViaduct();
     drawInkSpill();
+    drawMovingObstacle();
 
     state.strokes.forEach((stroke) => line(stroke, ink, 2.2, 0.78));
     if (state.currentStroke) line(state.currentStroke, ink, 2.2, 0.78);
@@ -1518,6 +1549,7 @@
     const delta = Math.min(elapsed, 0.04);
     startGameLoop.previousTime = timestamp;
     updateTimer(elapsed);
+    updateMovingObstacle(delta);
     updatePlayer(delta);
     updateAlignmentChallenge(delta);
     updateInkSpill(delta);
