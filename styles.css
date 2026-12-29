@@ -125,6 +125,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .caption-dot { width: 5px; height: 5px; }
 .map__footer { display: flex; align-items: center; gap: 23px; padding-top: 13px; color: var(--ink-faint); font-size: 8px; letter-spacing: .07em; }
 .key-hint { display: inline-block; margin-right: 5px; padding: 3px 4px; border: 1px solid var(--line); color: var(--ink-soft); font-size: 7px; }
+.touch-controls { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.touch-control {
+  width: 25px; height: 24px; padding: 0; border: 1px solid var(--line);
+  background: rgba(245, 239, 226, .6); color: var(--ink-soft); cursor: pointer;
+  font: 14px var(--serif); touch-action: none; user-select: none;
+}
+.touch-control:active { color: var(--rust); border-color: var(--rust); background: rgba(156, 87, 62, .08); }
+.touch-control--jump { width: 44px; font: 7px var(--mono); letter-spacing: .06em; }
 .map__scale { margin-left: auto; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
 .map__scale span { width: 27px; height: 5px; border-right: 1px solid var(--ink-soft); border-bottom: 1px solid var(--ink-soft); border-left: 1px solid var(--ink-soft); }
 
@@ -176,6 +184,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .map { padding: 18px 15px 13px; }
   .map__title { font-size: 19px; }
   .map__footer { gap: 9px; flex-wrap: wrap; }
+  .touch-controls { margin-left: 0; }
   .rail--right { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; padding: 12px 15px; border-top: 1px solid var(--line); border-left: 0; }
   .rail--right > .rail__label, .rail--right > .rail__rule, .compass, .rail__colophon { display: none; }
   .reading, .reading--secondary { margin: 0; gap: 5px; }
@@ -192,6 +201,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .map__eyebrow { font-size: 7px; }
   .map__title { font-size: 17px; }
   .map__coordinates strong { font-size: 10px; }
-  .map__footer > span:nth-child(2) { display: none; }
+  .map__footer { justify-content: space-between; gap: 4px; }
+  .map__footer > span:first-child { display: none; }
+  .map__scale { margin-left: 0; }
   .footer span:first-child { max-width: 125px; }
 }

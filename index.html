@@ -40,14 +40,19 @@
             <div class="map__coordinates" aria-live="polite"><span>BEARING</span><strong id="bearing-readout">218° 40′</strong></div>
           </div>
           <div class="canvas-wrap">
-            <canvas id="survey-canvas" aria-label="Interactive illustrated landscape. Move the pointer to aim the theodolite, or select Ink path and drag to draw.">
+            <canvas id="survey-canvas" tabindex="0" aria-label="Interactive parchment landscape. Move the pointer to aim the sight. Use left and right arrows or A and D to walk, and Space, W, or Up Arrow to jump. Select Ink path and drag to draw.">
               Your browser does not support the canvas element.
             </canvas>
             <div class="canvas-caption"><span><span class="caption-dot"></span> LIVE SURVEY</span><span>ALT. 1,240 FT</span></div>
           </div>
           <div class="map__footer">
-            <span><span class="key-hint">MOVE</span> Aim the sight</span>
-            <span><span class="key-hint">DRAG</span> Trace a line in ink</span>
+            <span><span class="key-hint">← → / A D</span> Walk</span>
+            <span><span class="key-hint">SPACE / W</span> Jump</span>
+            <div class="touch-controls" aria-label="Touch movement controls">
+              <button class="touch-control" id="move-left" type="button" aria-label="Move left">←</button>
+              <button class="touch-control" id="move-right" type="button" aria-label="Move right">→</button>
+              <button class="touch-control touch-control--jump" id="jump-button" type="button" aria-label="Jump">JUMP</button>
+            </div>
             <span class="map__scale"><span></span> 1 : 2,400</span>
           </div>
         </section>
