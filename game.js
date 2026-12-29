@@ -456,8 +456,12 @@
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const previousHeight = state.height;
     state.width = bounds.width;
     state.height = bounds.height;
+    if (previousHeight > 0 && !state.player.grounded) {
+      state.player.vy *= state.height / previousHeight;
+    }
     canvas.width = Math.round(bounds.width * ratio);
     canvas.height = Math.round(bounds.height * ratio);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -560,15 +564,15 @@
     if (state.level !== "advanced" || !state.viaductBuilt) return [];
     return [
       { center: 0.405, phaseOffset: 0 },
-      { center: 0.595, phaseOffset: Math.PI },
+      { center: 0.595, phaseOffset: Math.PI / 2 },
     ].map(({ center, phaseOffset }) => {
       const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * 0.045;
       const routeHeight = bridgeHeightAt(x, getBridgePoints());
       return routeHeight === null ? null : {
         x,
         y: routeHeight - 0.025,
-        radiusX: 11 / state.width,
-        radiusY: 9 / state.height,
+        radiusX: 8 / state.width,
+        radiusY: 6 / state.height,
       };
     }).filter(Boolean);
   }
