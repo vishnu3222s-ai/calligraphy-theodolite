@@ -879,6 +879,44 @@
     button.addEventListener("lostpointercapture", release);
   }
 
+  function restartRun() {
+    state.timeRemaining = 60;
+    state.timerStarted = false;
+    state.timeExpired = false;
+    state.lastDisplayedSecond = 60;
+    state.keys.clear();
+    state.pointer = { x: 0.72, y: 0.43 };
+    state.strokes = [];
+    state.currentStroke = null;
+    state.isDrawing = false;
+    state.alignment = { x: 0, y: 0 };
+    state.alignmentHold = 0;
+    state.viaductBuilt = false;
+    state.comboCount = 0;
+    state.inkMarks = 0;
+    state.player.x = 0.15;
+    state.player.y = terrainHeightAt(state.player.x) - characterSize().height / state.height;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.facing = 1;
+    state.player.grounded = true;
+    state.player.walkTime = 0;
+    state.player.checkpointX = 0.15;
+    state.player.lastPlatform = "west";
+    state.player.crossingOrigin = null;
+    timerReadout.textContent = "01:00";
+    mapTimer.classList.remove("is-urgent", "is-expired");
+    timeUpOverlay.hidden = true;
+    alignmentProgress.setAttribute("aria-valuenow", "0");
+    alignmentProgressFill.style.width = "0";
+    regionReadout.textContent = "WESTERN RIDGE";
+    updateComboDisplay("Cross both ridges cleanly to build a streak.");
+    updateBearing();
+    updateAlignmentChallenge(0);
+    setTool("sight");
+    drawScene();
+  }
+
   function nudgeAlignment(x, y) {
     if (state.timeExpired) return;
     startTimer();
@@ -900,6 +938,7 @@
     updateBearing();
     drawScene();
   });
+  restartButton.addEventListener("click", restartRun);
 
   window.addEventListener("keydown", (event) => {
     if (state.timeExpired) {
