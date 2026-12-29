@@ -284,7 +284,7 @@
       } else if (state.viaductBuilt) {
         tutorialStepReadout.textContent = "ALIGNMENT SOLVED · 6 / 6";
         tutorialTitle.textContent = `${advancedLanes[state.selectedLane].label.toLowerCase()} lane is live`;
-        tutorialCopy.textContent = "Leap the broken spans and moving ink seal, then cross the central spill on your selected lane.";
+        tutorialCopy.textContent = "Leap the broken spans and moving ink seals, then cross the central spill on your selected lane.";
       } else {
         const target = getTargetStation();
         const pointLetter = state.advancedPairIndex === 0 ? "A" : "B";
@@ -453,17 +453,21 @@
     context.restore();
   }
 
-  function getMovingObstacle() {
-    if (state.level !== "advanced" || !state.viaductBuilt) return null;
-    const x = 0.405 + Math.sin(state.movingObstacle.phase) * 0.045;
-    const routeHeight = bridgeHeightAt(x, getBridgePoints());
-    if (routeHeight === null) return null;
-    return {
-      x,
-      y: routeHeight - 0.025,
-      radiusX: 11 / state.width,
-      radiusY: 9 / state.height,
-    };
+  function getMovingObstacles() {
+    if (state.level !== "advanced" || !state.viaductBuilt) return [];
+    return [
+      { center: 0.405, phaseOffset: 0 },
+      { center: 0.595, phaseOffset: Math.PI },
+    ].map(({ center, phaseOffset }) => {
+      const x = center + Math.sin(state.movingObstacle.phase + phaseOffset) * 0.045;
+      const routeHeight = bridgeHeightAt(x, getBridgePoints());
+      return routeHeight === null ? null : {
+        x,
+        y: routeHeight - 0.025,
+        radiusX: 11 / state.width,
+        radiusY: 9 / state.height,
+      };
+    }).filter(Boolean);
   }
 
   function updateMovingObstacle(delta) {
@@ -471,31 +475,31 @@
     state.movingObstacle.phase = (state.movingObstacle.phase + delta * 1.6) % (Math.PI * 2);
   }
 
-  function drawMovingObstacle() {
-    const obstacle = getMovingObstacle();
-    if (!obstacle) return;
-    const x = obstacle.x * state.width;
-    const y = obstacle.y * state.height;
-    context.save();
-    context.strokeStyle = "rgba(156, 87, 62, .68)";
-    context.lineWidth = 1;
-    context.beginPath();
-    context.moveTo(x - 15, y + 6);
-    context.lineTo(x - 9, y);
-    context.moveTo(x + 9, y);
-    context.lineTo(x + 15, y + 6);
-    context.stroke();
-    context.fillStyle = "#302925";
-    context.strokeStyle = "#9c573e";
-    context.beginPath();
-    context.ellipse(x, y, 7, 5, 0, 0, Math.PI * 2);
-    context.fill();
-    context.stroke();
-    context.fillStyle = "#d5b87e";
-    context.beginPath();
-    context.arc(x, y, 1.3, 0, Math.PI * 2);
-    context.fill();
-    context.restore();
+  function drawMovingObstacles() {
+    getMovingObstacles().forEach((obstacle) => {
+      const x = obstacle.x * state.width;
+      const y = obstacle.y * state.height;
+      context.save();
+      context.strokeStyle = "rgba(156, 87, 62, .68)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(x - 15, y + 6);
+      context.lineTo(x - 9, y);
+      context.moveTo(x + 9, y);
+      context.lineTo(x + 15, y + 6);
+      context.stroke();
+      context.fillStyle = "#302925";
+      context.strokeStyle = "#9c573e";
+      context.beginPath();
+      context.ellipse(x, y, 7, 5, 0, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.fillStyle = "#d5b87e";
+      context.beginPath();
+      context.arc(x, y, 1.3, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
   }
 
   function drawInkSpill() {
@@ -1289,9 +1293,9 @@
     player.x = nextX;
     player.y = nextY;
     player.vy = nextVelocityY;
-    const movingObstacle = getMovingObstacle();
-    if (movingObstacle
-      && playerOverlapsMovingObstacle(player.x, player.y, halfWidth, normalizedHeight, movingObstacle)) {
+    const movingObstacles = getMovingObstacles();
+    if (movingObstacles.some((obstacle) =>
+      playerOverlapsMovingObstacle(player.x, player.y, halfWidth, normalizedHeight, obstacle))) {
       returnPlayerToCheckpoint(normalizedHeight, "obstacle");
       return;
     }
@@ -1477,7 +1481,7 @@
     drawPaperTexture();
     drawViaduct();
     drawInkSpill();
-    drawMovingObstacle();
+    drawMovingObstacles();
 
     state.strokes.forEach((stroke) => line(stroke, ink, 2.2, 0.78));
     if (state.currentStroke) line(state.currentStroke, ink, 2.2, 0.78);
