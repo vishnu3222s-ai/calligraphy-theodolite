@@ -160,6 +160,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
 .compass__needle { position: absolute; width: 1px; height: 39px; top: 20px; left: 40px; background: var(--rust); transform: rotate(38deg); transform-origin: center; }
 .compass__needle::before { content: ""; position: absolute; top: -3px; left: -3px; border-right: 3px solid transparent; border-bottom: 7px solid var(--rust); border-left: 3px solid transparent; }
 .compass__center { position: absolute; width: 5px; height: 5px; left: 38px; top: 38px; border: 1px solid var(--paper-light); border-radius: 50%; background: var(--ink-soft); }
+.alignment-control { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.alignment-control__label, .alignment-control__hint { color: var(--ink-faint); font: 7px var(--mono); letter-spacing: .1em; white-space: nowrap; }
+.alignment-control__hint { font-size: 6px; letter-spacing: .08em; }
+.alignment-pad { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 25px); gap: 3px; }
+.alignment-pad button {
+  display: grid; place-items: center; padding: 0; border: 1px solid var(--line);
+  background: rgba(245, 239, 226, .56); color: var(--ink-soft); cursor: pointer;
+  font: 13px var(--serif); line-height: 1; touch-action: manipulation;
+}
+.alignment-pad button:hover, .alignment-pad button:active { color: var(--rust); border-color: var(--rust); background: rgba(156, 87, 62, .08); }
+.alignment-pad .alignment-pad__center { color: var(--rust); font-size: 19px; }
+.alignment-readout { color: var(--ink-soft); font: 7px var(--mono); letter-spacing: .01em; white-space: nowrap; }
 .reset-button { display: flex; align-items: center; gap: 7px; padding: 8px 0; border: 0; background: none; color: var(--ink-soft); font: 8px var(--mono); cursor: pointer; white-space: nowrap; }
 .reset-button:hover { color: var(--rust); }
 .reset-button svg { width: 13px; height: 13px; }
@@ -187,11 +199,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--rust); outline-
   .map__title { font-size: 19px; }
   .map__footer { gap: 9px; flex-wrap: wrap; }
   .touch-controls { margin-left: 0; }
-  .rail--right { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; padding: 12px 15px; border-top: 1px solid var(--line); border-left: 0; }
+  .rail--right { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-top: 1px solid var(--line); border-left: 0; }
   .rail--right > .rail__label, .rail--right > .rail__rule, .compass, .rail__colophon { display: none; }
   .reading, .reading--secondary { margin: 0; gap: 5px; }
   .reading strong, .reading--secondary strong { font-size: 18px; }
   .reading__hint { display: none; }
+  .alignment-control { width: auto; gap: 4px; }
+  .alignment-pad { grid-template-columns: repeat(3, 23px); grid-template-rows: repeat(3, 22px); gap: 2px; }
+  .alignment-control__hint { display: none; }
   .reset-button { margin-left: auto; }
   .footer { font-size: 7px; letter-spacing: .05em; }
 }

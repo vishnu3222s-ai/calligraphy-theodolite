@@ -74,6 +74,16 @@
             <span class="compass__north">N</span><span class="compass__east">E</span><span class="compass__south">S</span><span class="compass__west">W</span>
             <span class="compass__needle"></span><span class="compass__center"></span>
           </div>
+          <div class="alignment-control" role="group" aria-label="Fine sight alignment">
+            <span class="alignment-control__label">FINE ALIGNMENT</span>
+            <div class="alignment-pad">
+              <span></span><button id="align-up" type="button" aria-label="Nudge sight up one fine step">↑</button><span></span>
+              <button id="align-left" type="button" aria-label="Nudge sight left one fine step">←</button><button id="align-reset" class="alignment-pad__center" type="button" aria-label="Reset fine alignment">·</button><button id="align-right" type="button" aria-label="Nudge sight right one fine step">→</button>
+              <span></span><button id="align-down" type="button" aria-label="Nudge sight down one fine step">↓</button><span></span>
+            </div>
+            <span class="alignment-readout" id="alignment-readout" aria-live="polite">H +0.00° · V +0.00°</span>
+            <span class="alignment-control__hint">1 PX / STEP</span>
+          </div>
           <button class="reset-button" id="clear-button" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5"/></svg>
             Clear field notes
