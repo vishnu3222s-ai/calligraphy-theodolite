@@ -77,7 +77,10 @@
               </span>
               <span class="game-hud__region" id="region-readout" aria-live="polite">WESTERN RIDGE</span>
             </div>
-            <button class="game-hud__restart" id="hud-restart-run" type="button" aria-label="Restart current level">RESTART</button>
+            <div class="game-hud__actions">
+              <button class="game-hud__restart" id="hud-restart-run" type="button" aria-label="Restart current level">RESTART</button>
+              <button class="game-hud__audio" id="audio-toggle" type="button" aria-pressed="false" aria-label="Enable background music and sound effects">SOUND OFF</button>
+            </div>
           </div>
           <div class="canvas-wrap">
             <canvas id="survey-canvas" tabindex="0" aria-label="Interactive parchment landscape. Move the pointer to aim the sight. Use left and right arrows or A and D to walk, and Space, W, or Up Arrow to jump over spreading ink, broken spans, and moving obstacles, or wait for the ink to dry. Select Ink path and drag to draw.">
