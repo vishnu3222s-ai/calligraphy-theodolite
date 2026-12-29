@@ -682,7 +682,13 @@
     const previousY = player.y;
     const minX = halfWidth;
     const maxX = 1 - halfWidth;
-    let nextX = Math.max(minX, Math.min(maxX, player.x + player.vx * delta / state.width));
+    const requestedX = player.x + player.vx * delta / state.width;
+    let nextX = Math.max(minX, Math.min(maxX, requestedX));
+    if (nextX !== requestedX) {
+      player.vx = 0;
+      if (direction > 0) state.keys.delete("right");
+      if (direction < 0) state.keys.delete("left");
+    }
     let support = surfaceHeightUnderPlayer(nextX, halfWidth);
     let nextY = player.y;
     let nextVelocityY = player.vy;
