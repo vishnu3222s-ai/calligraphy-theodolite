@@ -78,6 +78,186 @@
     context.stroke();
   }
 
+  function drawFloatingScroll(x, y, scale, rotation, sealColor) {
+    const scrollWidth = state.width * 0.15 * scale;
+    const scrollHeight = state.height * 0.052 * scale;
+    const xPosition = x * state.width;
+    const yPosition = y * state.height;
+
+    context.save();
+    context.translate(xPosition, yPosition);
+    context.rotate(rotation);
+    context.shadowColor = "rgba(54, 41, 28, .26)";
+    context.shadowBlur = 12 * scale;
+    context.shadowOffsetX = 2 * scale;
+    context.shadowOffsetY = 6 * scale;
+
+    const parchment = context.createLinearGradient(0, -scrollHeight / 2, 0, scrollHeight / 2);
+    parchment.addColorStop(0, "#f7eedc");
+    parchment.addColorStop(0.5, "#e7d8ba");
+    parchment.addColorStop(1, "#d0bb96");
+    context.fillStyle = parchment;
+    context.strokeStyle = "rgba(81, 61, 40, .52)";
+    context.lineWidth = 0.7;
+    context.beginPath();
+    context.roundRect(-scrollWidth / 2, -scrollHeight / 2, scrollWidth, scrollHeight, scrollHeight * 0.12);
+    context.fill();
+    context.stroke();
+
+    context.shadowColor = "transparent";
+    context.strokeStyle = "rgba(80, 57, 37, .34)";
+    context.lineWidth = 0.5;
+    for (let index = 0; index < 3; index += 1) {
+      const lineY = (index - 1) * scrollHeight * 0.2;
+      context.beginPath();
+      context.moveTo(-scrollWidth * 0.34, lineY);
+      context.bezierCurveTo(-scrollWidth * 0.13, lineY - scrollHeight * 0.1, scrollWidth * 0.02, lineY + scrollHeight * 0.1, scrollWidth * 0.31, lineY - scrollHeight * 0.015);
+      context.stroke();
+    }
+
+    context.fillStyle = "#b59a72";
+    context.strokeStyle = "rgba(79, 58, 38, .68)";
+    context.lineWidth = 0.8;
+    [-scrollWidth / 2, scrollWidth / 2].forEach((end) => {
+      context.beginPath();
+      context.ellipse(end, 0, scrollHeight * 0.22, scrollHeight * 0.55, 0, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.beginPath();
+      context.ellipse(end, 0, scrollHeight * 0.1, scrollHeight * 0.34, 0, 0, Math.PI * 2);
+      context.stroke();
+    });
+
+    context.fillStyle = sealColor;
+    context.globalAlpha = 0.86;
+    context.beginPath();
+    context.arc(scrollWidth * 0.22, scrollHeight * 0.17, scrollHeight * 0.17, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+    context.restore();
+  }
+
+  function drawCalligraphicOrnaments() {
+    const { width, height } = state;
+    context.save();
+    context.strokeStyle = "rgba(82, 57, 40, .38)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(width * 0.045, height * 0.19);
+    context.bezierCurveTo(width * 0.14, height * 0.1, width * 0.09, height * 0.34, width * 0.19, height * 0.25);
+    context.bezierCurveTo(width * 0.24, height * 0.2, width * 0.17, height * 0.14, width * 0.14, height * 0.22);
+    context.bezierCurveTo(width * 0.11, height * 0.3, width * 0.23, height * 0.34, width * 0.27, height * 0.24);
+    context.stroke();
+
+    context.globalAlpha = 0.68;
+    context.lineWidth = 0.65;
+    context.beginPath();
+    context.moveTo(width * 0.045, height * 0.19);
+    context.bezierCurveTo(width * 0.12, height * 0.09, width * 0.15, height * 0.15, width * 0.2, height * 0.16);
+    context.bezierCurveTo(width * 0.24, height * 0.17, width * 0.28, height * 0.11, width * 0.27, height * 0.08);
+    context.stroke();
+
+    context.fillStyle = rust;
+    context.beginPath();
+    context.ellipse(width * 0.045, height * 0.19, 2, 3.5, -0.5, 0, Math.PI * 2);
+    context.fill();
+    context.font = "italic 13px Georgia, serif";
+    context.fillStyle = "rgba(69, 51, 37, .72)";
+    context.fillText("Valle profunda", width * 0.045, height * 0.39);
+    context.font = "7px 'DM Mono', monospace";
+    context.fillStyle = "rgba(69, 51, 37, .54)";
+    context.fillText("CARTA · XVII", width * 0.047, height * 0.425);
+    context.restore();
+  }
+
+  function drawChasm() {
+    const { width, height } = state;
+    const leftRim = [
+      [0, 0.6], [0.11, 0.57], [0.2, 0.61], [0.31, 0.55],
+      [0.4, 0.58], [0.46, 0.66], [0.43, 0.74], [0.48, 0.82],
+      [0.44, 0.91], [0.49, 1], [0, 1],
+    ];
+    const rightRim = [
+      [1, 0.56], [0.88, 0.6], [0.77, 0.55], [0.67, 0.61],
+      [0.59, 0.57], [0.54, 0.66], [0.58, 0.76], [0.53, 0.84],
+      [0.58, 0.92], [0.54, 1], [1, 1],
+    ];
+    drawMountain(leftRim, "#95836b", "rgba(60, 48, 37, .7)");
+    drawMountain(rightRim, "#8c7a62", "rgba(60, 48, 37, .7)");
+
+    const abyss = context.createLinearGradient(0, height * 0.58, 0, height);
+    abyss.addColorStop(0, "#5c5144");
+    abyss.addColorStop(0.34, "#36332f");
+    abyss.addColorStop(1, "#242a2a");
+    context.beginPath();
+    context.moveTo(width * 0.46, height * 0.65);
+    context.lineTo(width * 0.54, height * 0.65);
+    context.lineTo(width * 0.59, height * 0.78);
+    context.lineTo(width * 0.54, height * 0.86);
+    context.lineTo(width * 0.58, height);
+    context.lineTo(width * 0.49, height);
+    context.lineTo(width * 0.44, height * 0.9);
+    context.lineTo(width * 0.48, height * 0.81);
+    context.lineTo(width * 0.43, height * 0.73);
+    context.closePath();
+    context.fillStyle = abyss;
+    context.fill();
+
+    context.save();
+    context.globalAlpha = 0.52;
+    context.strokeStyle = "#d1b98e";
+    context.lineWidth = 1.1;
+    context.beginPath();
+    context.moveTo(width * 0.505, height * 0.64);
+    context.bezierCurveTo(width * 0.47, height * 0.72, width * 0.56, height * 0.76, width * 0.51, height * 0.84);
+    context.bezierCurveTo(width * 0.48, height * 0.89, width * 0.55, height * 0.93, width * 0.53, height);
+    context.stroke();
+
+    context.strokeStyle = "rgba(229, 210, 175, .38)";
+    context.lineWidth = 0.65;
+    [
+      [[0.08, 0.67], [0.2, 0.71], [0.32, 0.67], [0.435, 0.75]],
+      [[0.05, 0.75], [0.18, 0.79], [0.31, 0.75], [0.45, 0.83]],
+      [[0.92, 0.67], [0.8, 0.7], [0.68, 0.67], [0.56, 0.75]],
+      [[0.94, 0.76], [0.82, 0.79], [0.7, 0.75], [0.55, 0.84]],
+    ].forEach((contour) => {
+      context.beginPath();
+      context.moveTo(contour[0][0] * width, contour[0][1] * height);
+      context.bezierCurveTo(
+        contour[1][0] * width, contour[1][1] * height,
+        contour[2][0] * width, contour[2][1] * height,
+        contour[3][0] * width, contour[3][1] * height,
+      );
+      context.stroke();
+    });
+    context.restore();
+
+    context.strokeStyle = "rgba(243, 224, 185, .54)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(width * 0.455, height * 0.65);
+    context.lineTo(width * 0.46, height * 0.69);
+    context.moveTo(width * 0.545, height * 0.65);
+    context.lineTo(width * 0.54, height * 0.69);
+    context.stroke();
+  }
+
+  function drawPaperTexture() {
+    const { width, height } = state;
+    const random = seededNoise(120);
+    for (let index = 0; index < 700; index += 1) {
+      const x = random() * width;
+      const y = random() * height;
+      const length = 1 + random() * 5;
+      context.strokeStyle = `rgba(74, 59, 39, ${random() * 0.1})`;
+      context.lineWidth = 0.45;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(x + length, y + length * 0.25);
+      context.stroke();
+    }
+  }
+
   function drawScene() {
     const { width, height } = state;
     if (!width || !height) return;
@@ -99,43 +279,19 @@
     context.fillStyle = sun;
     context.fillRect(0, 0, width, height);
 
-    context.strokeStyle = "rgba(97, 77, 52, .11)";
-    context.lineWidth = 1;
-    for (let index = 1; index < 5; index += 1) {
-      const y = height * (index / 5);
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(width, y);
-      context.stroke();
-    }
-
     drawMountain(
       [[0, .62], [.08, .55], [.17, .59], [.28, .39], [.36, .51], [.48, .34], [.58, .48], [.7, .31], [.81, .5], [.91, .37], [1, .47]],
-      "#c7b89e", "rgba(83, 68, 51, .38)",
+      "#c7b89e", "rgba(83, 68, 51, .46)",
     );
     drawMountain(
-      [[0, .72], [.1, .64], [.2, .69], [.34, .55], [.45, .68], [.57, .51], [.68, .64], [.8, .53], [.91, .64], [1, .56]],
-      "#b8a78d", "rgba(83, 68, 51, .42)",
+      [[0, .69], [.1, .62], [.2, .66], [.34, .54], [.45, .65], [.57, .51], [.68, .62], [.8, .52], [.91, .62], [1, .55]],
+      "#b8a78d", "rgba(83, 68, 51, .48)",
     );
-    drawMountain(
-      [[0, .84], [.12, .75], [.24, .81], [.38, .68], [.51, .79], [.64, .69], [.77, .78], [.9, .68], [1, .74]],
-      "#a6957b", "rgba(72, 59, 45, .42)",
-    );
-
-    context.strokeStyle = "rgba(77, 64, 47, .24)";
-    context.lineWidth = 1;
-    context.setLineDash([2, 5]);
-    context.beginPath();
-    context.moveTo(0, height * 0.85);
-    context.bezierCurveTo(width * 0.22, height * 0.72, width * 0.29, height * 0.96, width * 0.51, height * 0.84);
-    context.bezierCurveTo(width * 0.7, height * 0.73, width * 0.82, height * 0.91, width, height * 0.79);
-    context.stroke();
-    context.setLineDash([]);
 
     const random = seededNoise(42);
     for (let index = 0; index < 175; index += 1) {
       const x = random() * width;
-      const y = height * (0.66 + random() * 0.31);
+      const y = height * (0.63 + random() * 0.34);
       const length = 2 + random() * 8;
       context.beginPath();
       context.moveTo(x, y);
@@ -145,15 +301,15 @@
       context.stroke();
     }
 
+    drawChasm();
+    drawCalligraphicOrnaments();
+    drawFloatingScroll(0.77, 0.24, 1, -0.11, rust);
+    drawFloatingScroll(0.32, 0.44, 0.72, 0.16, "#7b6146");
+    drawPaperTexture();
+
     state.strokes.forEach((stroke) => line(stroke, ink, 2.2, 0.78));
     if (state.currentStroke) line(state.currentStroke, ink, 2.2, 0.78);
     drawSighting();
-
-    const grain = seededNoise(120);
-    for (let index = 0; index < 220; index += 1) {
-      context.fillStyle = `rgba(74, 59, 39, ${grain() * 0.08})`;
-      context.fillRect(grain() * width, grain() * height, 1, 1);
-    }
   }
 
   function drawSighting() {
