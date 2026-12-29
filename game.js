@@ -37,6 +37,7 @@
       facing: 1,
       grounded: false,
       walkTime: 0,
+      checkpointX: 0.15,
     },
   };
 
@@ -446,12 +447,19 @@
     }
 
     if (player.grounded && direction) player.walkTime += delta;
+    if (player.grounded && player.x <= 0.4) {
+      player.checkpointX = Math.min(player.x, 0.37);
+    } else if (player.grounded && player.x >= 0.59) {
+      player.checkpointX = Math.max(player.x, 0.62);
+    }
     if (player.y > 1.08) {
-      const spawnFloor = terrainHeightAt(0.15);
-      player.x = 0.15;
+      const spawnFloor = terrainHeightAt(player.checkpointX);
+      player.x = player.checkpointX;
       player.y = spawnFloor - normalizedHeight;
+      player.vx = 0;
       player.vy = 0;
       player.grounded = true;
+      state.keys.clear();
     }
     const region = player.x < 0.24
       ? "WESTERN RIDGE"
