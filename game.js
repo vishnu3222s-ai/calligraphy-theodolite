@@ -11,6 +11,7 @@
   const jumpButton = document.querySelector("#jump-button");
   const regionReadout = document.querySelector("#region-readout");
   const alignmentReadout = document.querySelector("#alignment-readout");
+  const viaductStatus = document.querySelector("#viaduct-status");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -26,6 +27,7 @@
     currentStroke: null,
     bearing: 218 + 40 / 60,
     alignment: { x: 0, y: 0 },
+    viaductBuilt: false,
     keys: new Set(),
     player: {
       x: 0.15,
@@ -260,6 +262,102 @@
     context.stroke();
   }
 
+  function drawAlignmentTargets() {
+    const stations = [
+      { x: 0.4, y: 0.58, color: "#b69a69" },
+      { x: 0.59, y: 0.57, color: state.viaductBuilt ? "#d9bf83" : rust },
+    ];
+    stations.forEach((station) => {
+      const x = station.x * state.width;
+      const y = station.y * state.height;
+      context.save();
+      context.strokeStyle = station.color;
+      context.fillStyle = station.color;
+      context.globalAlpha = state.viaductBuilt ? 0.9 : 0.75;
+      context.lineWidth = 0.8;
+      context.beginPath();
+      context.arc(x, y, 5, 0, Math.PI * 2);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(x - 8, y);
+      context.lineTo(x - 3, y);
+      context.moveTo(x + 3, y);
+      context.lineTo(x + 8, y);
+      context.moveTo(x, y - 8);
+      context.lineTo(x, y - 3);
+      context.moveTo(x, y + 3);
+      context.lineTo(x, y + 8);
+      context.stroke();
+      context.beginPath();
+      context.arc(x, y, 1.4, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
+
+    if (!state.viaductBuilt) {
+      context.save();
+      context.fillStyle = "rgba(66, 54, 41, .78)";
+      context.font = "7px 'DM Mono', monospace";
+      context.fillText("FAR STATION", state.width * 0.61, state.height * 0.535);
+      context.restore();
+    }
+  }
+
+  function drawViaduct() {
+    if (!state.viaductBuilt) return;
+    const startX = state.width * 0.4;
+    const endX = state.width * 0.59;
+    const startY = state.height * 0.58;
+    const endY = state.height * 0.57;
+
+    context.save();
+    context.lineCap = "round";
+    context.shadowColor = "rgba(241, 197, 112, .95)";
+    context.shadowBlur = 12;
+    context.strokeStyle = "rgba(231, 183, 99, .78)";
+    context.lineWidth = 6;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.lineTo(endX, endY);
+    context.stroke();
+
+    context.shadowBlur = 0;
+    context.strokeStyle = "#f4d893";
+    context.lineWidth = 2.2;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.lineTo(endX, endY);
+    context.stroke();
+
+    context.strokeStyle = "rgba(255, 246, 216, .92)";
+    context.lineWidth = 0.8;
+    context.beginPath();
+    context.moveTo(startX, startY - 2);
+    context.lineTo(endX, endY - 2);
+    context.stroke();
+
+    context.strokeStyle = "rgba(105, 75, 43, .82)";
+    context.lineWidth = 0.8;
+    for (let index = 1; index < 6; index += 1) {
+      const progress = index / 6;
+      const x = startX + (endX - startX) * progress;
+      const y = startY + (endY - startY) * progress;
+      context.beginPath();
+      context.moveTo(x, y - 2.5);
+      context.lineTo(x, y + 2.5);
+      context.stroke();
+    }
+
+    [startX, endX].forEach((x, index) => {
+      const y = index === 0 ? startY : endY;
+      context.fillStyle = "#fff1c8";
+      context.beginPath();
+      context.arc(x, y, 2.6, 0, Math.PI * 2);
+      context.fill();
+    });
+    context.restore();
+  }
+
   function drawPaperTexture() {
     const { width, height } = state;
     const random = seededNoise(120);
@@ -282,6 +380,10 @@
   }
 
   function terrainHeightAt(x) {
+    if (state.viaductBuilt && x > 0.4 && x < 0.59) {
+      const progress = (x - 0.4) / 0.19;
+      return 0.58 + (0.57 - 0.58) * progress;
+    }
     const points = x <= 0.4 ? leftGround : x >= 0.59 ? rightGround : null;
     if (!points) return null;
     for (let index = 1; index < points.length; index += 1) {
@@ -356,7 +458,7 @@
       : player.x < 0.4
         ? "CHASM EDGE"
         : player.x < 0.59
-          ? "THE CHASM"
+          ? state.viaductBuilt ? "THE VIADUCT" : "THE CHASM"
           : "EASTERN RIDGE";
     if (regionReadout.textContent !== region) regionReadout.textContent = region;
   }
@@ -499,10 +601,12 @@
     }
 
     drawChasm();
+    drawAlignmentTargets();
     drawCalligraphicOrnaments();
     drawFloatingScroll(0.77, 0.24, 1, -0.11, rust);
     drawFloatingScroll(0.32, 0.44, 0.72, 0.16, "#7b6146");
     drawPaperTexture();
+    drawViaduct();
 
     state.strokes.forEach((stroke) => line(stroke, ink, 2.2, 0.78));
     if (state.currentStroke) line(state.currentStroke, ink, 2.2, 0.78);
@@ -604,6 +708,16 @@
     bearingReadout.textContent = formatted;
     azimuthReadout.innerHTML = `${String(adjustedDegrees).padStart(3, "0")}<span>°</span><small>${String(adjustedMinutes).padStart(2, "0")}′</small>`;
     updateAlignmentReadout();
+    if (!state.viaductBuilt) {
+      const stationX = 0.59 * state.width;
+      const stationY = 0.57 * state.height;
+      const aimX = aim.x * state.width;
+      const aimY = aim.y * state.height;
+      if (Math.hypot(aimX - stationX, aimY - stationY) <= 4) {
+        state.viaductBuilt = true;
+        viaductStatus.textContent = "Alignment locked · the viaduct is raised.";
+      }
+    }
   }
 
   function pointerPosition(event) {
