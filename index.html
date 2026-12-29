@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#eee4cf">
+    <title>Calligraphy Theodolite — Field Notes</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="studio">
+      <header class="masthead">
+        <a class="wordmark" href="#" aria-label="Calligraphy Theodolite home">
+          <span class="wordmark__seal" aria-hidden="true">CT</span>
+          <span class="wordmark__name">Calligraphy <i>Theodolite</i></span>
+        </a>
+        <div class="masthead__edition"><span class="live-dot"></span> FIELD STUDY <span class="edition-divider">/</span> NO. 08</div>
+        <button class="icon-button" id="sound-toggle" type="button" aria-pressed="false" aria-label="Toggle ambient sound" title="Toggle ambient sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4Zm12-2a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/></svg>
+        </button>
+      </header>
+
+      <section class="field" aria-label="Survey field">
+        <aside class="rail rail--left" aria-label="Drawing tools">
+          <div class="rail__label">INSTRUMENTS</div>
+          <button class="tool-button is-active" id="sight-tool" type="button" aria-pressed="true" aria-label="Select sighting tool" title="Sighting tool">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+            <span>Sight</span>
+          </button>
+          <button class="tool-button" id="ink-tool" type="button" aria-pressed="false" aria-label="Select ink path tool" title="Draw an ink path">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16-.8 4.8L8 20l11.5-11.5a2.1 2.1 0 0 0-3-3L5 17"/><path d="m14.8 7.2 3 3"/></svg>
+            <span>Ink path</span>
+          </button>
+          <div class="rail__rule"></div>
+          <div class="rail__note">PAPER<br><span>Warm ivory</span></div>
+          <div class="ink-swatch" aria-label="Ink color: deep umber"><span></span></div>
+        </aside>
+
+        <section class="map" aria-label="Canvas game scene">
+          <div class="map__topline">
+            <div class="map__location"><span class="map__eyebrow">THE WESTERN REACH</span><span class="map__title">A study in elevation</span></div>
+            <div class="map__coordinates" aria-live="polite"><span>BEARING</span><strong id="bearing-readout">218° 40′</strong></div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="survey-canvas" aria-label="Interactive illustrated landscape. Move the pointer to aim the theodolite, or select Ink path and drag to draw.">
+              Your browser does not support the canvas element.
+            </canvas>
+            <div class="canvas-caption"><span><span class="caption-dot"></span> LIVE SURVEY</span><span>ALT. 1,240 FT</span></div>
+          </div>
+          <div class="map__footer">
+            <span><span class="key-hint">MOVE</span> Aim the sight</span>
+            <span><span class="key-hint">DRAG</span> Trace a line in ink</span>
+            <span class="map__scale"><span></span> 1 : 2,400</span>
+          </div>
+        </section>
+
+        <aside class="rail rail--right" aria-label="Survey readings">
+          <div class="rail__label">FIELD NOTES <span>01</span></div>
+          <div class="reading">
+            <span class="reading__label">AZIMUTH</span>
+            <strong id="azimuth-readout">218<span>°</span><small>40′</small></strong>
+            <span class="reading__hint">NORTH-EAST BEARING</span>
+          </div>
+          <div class="reading reading--secondary">
+            <span class="reading__label">ALTITUDE</span>
+            <strong>1,240<small>ft</small></strong>
+            <span class="reading__hint">ABOVE SEA LEVEL</span>
+          </div>
+          <div class="rail__rule"></div>
+          <div class="compass" aria-label="Compass showing north">
+            <span class="compass__north">N</span><span class="compass__east">E</span><span class="compass__south">S</span><span class="compass__west">W</span>
+            <span class="compass__needle"></span><span class="compass__center"></span>
+          </div>
+          <button class="reset-button" id="clear-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5"/></svg>
+            Clear field notes
+          </button>
+          <div class="rail__colophon">DRAWN BY HAND<br><span>Measured with patience</span></div>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>AN ATELIER FOR QUIET OBSERVATION</span>
+        <span>VOL. I <i>·</i> THE ART OF SEEING</span>
+        <span>EST. 18—</span>
+      </footer>
+    </main>
+  </body>
+</html>
