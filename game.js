@@ -145,6 +145,7 @@
     keys: new Set(),
     mouseWalking: false,
     mouseWalkDirection: null,
+    mouseWalkTargetX: null,
     player: {
       x: 0.15,
       y: 0,
@@ -1405,6 +1406,12 @@
     const normalizedWidth = size.width / state.width;
     const halfWidth = normalizedWidth / 2;
     const normalizedHeight = size.height / state.height;
+    if (state.mouseWalking && state.mouseWalkTargetX !== null) {
+      const walkDistance = state.mouseWalkTargetX - player.x;
+      state.mouseWalkDirection = Math.abs(walkDistance) <= normalizedWidth
+        ? null
+        : walkDistance < 0 ? "left" : "right";
+    }
     player.jumpBuffer = Math.max(0, player.jumpBuffer - delta);
     player.coyoteTime = player.grounded
       ? coyoteTimeDuration
@@ -1796,6 +1803,7 @@
     state.keys.clear();
     state.mouseWalking = false;
     state.mouseWalkDirection = null;
+    state.mouseWalkTargetX = null;
     state.player.vx = 0;
     state.player.vy = 0;
     state.currentStroke = null;
@@ -2054,6 +2062,7 @@
     state.keys.clear();
     state.mouseWalking = false;
     state.mouseWalkDirection = null;
+    state.mouseWalkTargetX = null;
     state.pointer = { x: 0.72, y: 0.43 };
     state.strokes = [];
     state.currentStroke = null;
@@ -2232,10 +2241,7 @@
     if (state.timeExpired) return;
     if (state.mouseWalking) {
       const position = pointerPosition(event);
-      const distance = position.x - state.player.x;
-      state.mouseWalkDirection = Math.abs(distance) < characterSize().width / state.width
-        ? null
-        : distance < 0 ? "left" : "right";
+      state.mouseWalkTargetX = position.x;
       drawScene();
       return;
     }
@@ -2258,8 +2264,7 @@
       startTimer();
       state.mouseWalking = true;
       canvas.setPointerCapture(event.pointerId);
-      const position = pointerPosition(event);
-      state.mouseWalkDirection = position.x < state.player.x ? "left" : "right";
+      state.mouseWalkTargetX = pointerPosition(event).x;
       return;
     }
     startTimer();
@@ -2275,6 +2280,7 @@
   canvas.addEventListener("pointerup", () => {
     state.mouseWalking = false;
     state.mouseWalkDirection = null;
+    state.mouseWalkTargetX = null;
     if (!state.isDrawing || !state.currentStroke) return;
     if (state.currentStroke.length > 1) state.strokes.push(state.currentStroke);
     state.currentStroke = null;
@@ -2285,6 +2291,7 @@
   canvas.addEventListener("pointercancel", () => {
     state.mouseWalking = false;
     state.mouseWalkDirection = null;
+    state.mouseWalkTargetX = null;
     state.currentStroke = null;
     state.isDrawing = false;
     drawScene();
