@@ -627,6 +627,41 @@
   }
 
   function drawAlignmentTargets() {
+    if (state.level === "advanced") {
+      getAdvancedTargets().forEach((target, index) => {
+        const x = target.x * state.width;
+        const y = target.y * state.height;
+        const color = state.viaductBuilt || index < state.advancedPuzzleIndex
+          ? "#d9bf83"
+          : index === state.advancedPuzzleIndex ? rust : "#8c7a62";
+        context.save();
+        context.strokeStyle = color;
+        context.fillStyle = color;
+        context.globalAlpha = 0.9;
+        context.lineWidth = 0.9;
+        context.beginPath();
+        context.arc(x, y, index === state.advancedPuzzleIndex && !state.viaductBuilt ? 7 : 5, 0, Math.PI * 2);
+        context.stroke();
+        context.beginPath();
+        context.moveTo(x - 9, y);
+        context.lineTo(x - 3, y);
+        context.moveTo(x + 3, y);
+        context.lineTo(x + 9, y);
+        context.moveTo(x, y - 9);
+        context.lineTo(x, y - 3);
+        context.moveTo(x, y + 3);
+        context.lineTo(x, y + 9);
+        context.stroke();
+        context.beginPath();
+        context.arc(x, y, 1.5, 0, Math.PI * 2);
+        context.fill();
+        context.font = "6px 'DM Mono', monospace";
+        context.fillText(`${index + 1} · ${target.label}`, x + 11, y - 7);
+        context.restore();
+      });
+      return;
+    }
+
     const target = getTargetStation();
     const stations = [
       { ...viaductStart, color: state.viaductBuilt ? "#d9bf83" : target === viaductStart ? rust : "#b69a69" },
@@ -669,8 +704,71 @@
     }
   }
 
+  function drawAdvancedLaneBlueprints() {
+    ["upper", "lower"].forEach((lane) => {
+      const points = [
+        advancedStart,
+        { x: advancedRelayX, y: advancedLanes[lane].relayY },
+        advancedEnd,
+      ];
+      context.save();
+      context.globalAlpha = state.selectedLane === lane ? 0.62 : 0.24;
+      context.strokeStyle = state.selectedLane === lane ? rust : "#6f6453";
+      context.lineWidth = state.selectedLane === lane ? 2 : 1;
+      context.setLineDash([4, 5]);
+      context.beginPath();
+      context.moveTo(points[0].x * state.width, points[0].y * state.height);
+      points.slice(1).forEach((point) => context.lineTo(point.x * state.width, point.y * state.height));
+      context.stroke();
+      context.restore();
+    });
+  }
+
   function drawViaduct() {
     if (!state.viaductBuilt) return;
+    if (state.level === "advanced") {
+      const activePoints = getBridgePoints();
+      const inactiveLane = state.selectedLane === "upper" ? "lower" : "upper";
+      const alternatePoints = [
+        advancedStart,
+        { x: advancedRelayX, y: advancedLanes[inactiveLane].relayY },
+        advancedEnd,
+      ];
+      context.save();
+      context.globalAlpha = 0.25;
+      context.strokeStyle = "#6f6453";
+      context.lineWidth = 1.5;
+      context.setLineDash([4, 5]);
+      context.beginPath();
+      context.moveTo(alternatePoints[0].x * state.width, alternatePoints[0].y * state.height);
+      alternatePoints.slice(1).forEach((point) => context.lineTo(point.x * state.width, point.y * state.height));
+      context.stroke();
+      context.setLineDash([]);
+
+      context.lineCap = "round";
+      context.shadowColor = "rgba(241, 197, 112, .95)";
+      context.shadowBlur = 12;
+      context.strokeStyle = "rgba(231, 183, 99, .78)";
+      context.lineWidth = 6;
+      context.beginPath();
+      context.moveTo(activePoints[0].x * state.width, activePoints[0].y * state.height);
+      activePoints.slice(1).forEach((point) => context.lineTo(point.x * state.width, point.y * state.height));
+      context.stroke();
+      context.shadowBlur = 0;
+      context.strokeStyle = "#f4d893";
+      context.lineWidth = 2.2;
+      context.stroke();
+      context.strokeStyle = "rgba(105, 75, 43, .82)";
+      context.lineWidth = 1;
+      const relay = activePoints[1];
+      context.beginPath();
+      context.moveTo(relay.x * state.width, relay.y * state.height - 5);
+      context.lineTo(relay.x * state.width, relay.y * state.height + 5);
+      context.stroke();
+      context.restore();
+      return;
+    }
+
     const startX = state.width * viaductStart.x;
     const endX = state.width * farStation.x;
     const startY = state.height * viaductStart.y;
