@@ -907,8 +907,9 @@
 
   function playerOverlapsInkSpill(x, y, halfWidth, height, spill) {
     if (!spill) return false;
+    const footDepth = Math.max(2 / state.height, height * 0.12);
     const nearestX = Math.max(x - halfWidth, Math.min(spill.x, x + halfWidth));
-    const nearestY = Math.max(y, Math.min(spill.y, y + height));
+    const nearestY = Math.max(y + height - footDepth, Math.min(spill.y, y + height));
     const offsetX = (nearestX - spill.x) / spill.radiusX;
     const offsetY = (nearestY - spill.y) / spill.radiusY;
     return offsetX * offsetX + offsetY * offsetY <= 1;
@@ -916,10 +917,11 @@
 
   function sweptPlayerHitsInkSpill(startX, startY, endX, endY, halfWidth, height, spill) {
     if (!spill) return false;
+    const footDepth = Math.max(2 / state.height, height * 0.12);
     const radiusX = spill.radiusX + halfWidth;
-    const radiusY = spill.radiusY + height / 2;
-    const startCenterY = startY + height / 2;
-    const endCenterY = endY + height / 2;
+    const radiusY = spill.radiusY + footDepth / 2;
+    const startCenterY = startY + height - footDepth / 2;
+    const endCenterY = endY + height - footDepth / 2;
     const originX = (startX - spill.x) / radiusX;
     const originY = (startCenterY - spill.y) / radiusY;
     const velocityX = (endX - startX) / radiusX;
@@ -1098,7 +1100,8 @@
         nextVelocityY = Math.max(0, nextVelocityY);
       }
 
-      if (sweptPlayerHitsInkSpill(previousX, previousY, nextX, nextY, halfWidth, normalizedHeight, spill)) {
+      if (nextVelocityY >= 0
+        && sweptPlayerHitsInkSpill(previousX, previousY, nextX, nextY, halfWidth, normalizedHeight, spill)) {
         returnPlayerToCheckpoint(normalizedHeight, "ink");
         return;
       }
