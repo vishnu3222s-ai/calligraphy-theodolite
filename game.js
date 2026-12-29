@@ -93,6 +93,8 @@
     alignment: { x: 0, y: 0 },
     alignmentHold: 0,
     viaductBuilt: false,
+    tutorialStep: 0,
+    inkTier: 0,
     inkSpill: { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 },
     comboCount: 0,
     inkMarks: 0,
@@ -1171,40 +1173,43 @@
   function updateAlignmentChallenge(delta) {
     if (state.viaductBuilt || state.timeExpired) return;
 
-    const targetBearing = (Math.atan2(farStation.x - 0.5, 0.5 - farStation.y) * 180 / Math.PI + 360) % 360;
+    const target = getTargetStation();
+    const targetBearing = (Math.atan2(target.x - 0.5, 0.5 - target.y) * 180 / Math.PI + 360) % 360;
     const angularDifference = Math.abs(((state.bearing - targetBearing + 540) % 360) - 180);
-    const bearingAligned = angularDifference <= 0.65;
+    const tutorialActive = state.tutorialStep < tutorialLessons.length;
+    const bearingAligned = angularDifference <= (tutorialActive ? 2.5 : 0.65);
     const aim = getAimPosition();
-    const elevationError = Math.abs(aim.y - farStation.y) * state.height;
-    const elevationAligned = elevationError <= 3;
+    const elevationError = Math.abs(aim.y - target.y) * state.height;
+    const elevationAligned = elevationError <= (tutorialActive ? 14 : 3);
+    const holdDuration = tutorialActive ? 0.65 : alignmentHoldDuration;
 
     if (bearingAligned && elevationAligned) {
-      state.alignmentHold = Math.min(alignmentHoldDuration, state.alignmentHold + delta);
+      state.alignmentHold = Math.min(holdDuration, state.alignmentHold + delta);
     } else {
       state.alignmentHold = 0;
     }
 
-    if (state.alignmentHold >= alignmentHoldDuration) {
+    if (state.alignmentHold >= holdDuration) {
       state.viaductBuilt = true;
-      viaductStatus.textContent = "Alignment held · the viaduct is stable.";
-      state.inkSpill.phase = "idle";
-      state.inkSpill.phaseTime = 0;
-      state.inkSpill.radius = 0;
-      state.inkSpill.lastSecond = -1;
-      inkTide.hidden = false;
+      viaductStatus.textContent = `Alignment held · the ${target === farStation ? "east" : "west"} bridge is stable.`;
+      beginInkSpillLesson();
+      if (state.tutorialStep === 0 || state.tutorialStep === 2 || state.tutorialStep === 4) {
+        state.tutorialStep += 1;
+        updateTutorialDisplay();
+      }
     } else if (bearingAligned && elevationAligned) {
       viaductStatus.textContent = "Hold steady · stabilizing the viaduct.";
     } else if (bearingAligned) {
-      viaductStatus.textContent = "Bearing locked · level the sight at the far station.";
+      viaductStatus.textContent = `Bearing locked · level the sight at the ${target === farStation ? "east" : "west"} station.`;
     } else {
       const degrees = Math.floor(targetBearing);
       const minutes = Math.round((targetBearing - degrees) * 60);
       const nextDegrees = minutes === 60 ? (degrees + 1) % 360 : degrees;
       const nextMinutes = minutes === 60 ? 0 : minutes;
-      viaductStatus.textContent = `Set azimuth ${String(nextDegrees).padStart(3, "0")}° ${String(nextMinutes).padStart(2, "0")}′.`;
+      viaductStatus.textContent = `Aim at ${target === farStation ? "east" : "west"} station · ${String(nextDegrees).padStart(3, "0")}° ${String(nextMinutes).padStart(2, "0")}′.`;
     }
 
-    const progress = Math.round(state.alignmentHold / alignmentHoldDuration * 100);
+    const progress = Math.round(state.alignmentHold / holdDuration * 100);
     alignmentProgress.setAttribute("aria-valuenow", String(progress));
     alignmentProgressFill.style.width = `${progress}%`;
   }
@@ -1254,6 +1259,8 @@
     state.alignment = { x: 0, y: 0 };
     state.alignmentHold = 0;
     state.viaductBuilt = false;
+    state.tutorialStep = 0;
+    state.inkTier = 0;
     state.inkSpill = { phase: "idle", phaseTime: 0, radius: 0, lastSecond: -1 };
     inkTide.hidden = true;
     inkTideStatus.textContent = "";
@@ -1279,6 +1286,7 @@
     alignmentProgressFill.style.width = "0";
     regionReadout.textContent = "WESTERN RIDGE";
     updateComboDisplay("Cross both ridges cleanly to build a streak.");
+    updateTutorialDisplay();
     updateBearing();
     updateAlignmentChallenge(0);
     setTool("sight");
@@ -1393,5 +1401,6 @@
   state.player.y = initialFloor - characterSize().height / state.height;
   drawScene();
   updateBearing();
+  updateTutorialDisplay();
   window.requestAnimationFrame(startGameLoop);
 })();
