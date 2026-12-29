@@ -17,6 +17,10 @@
   const comboCountReadout = document.querySelector("#combo-count");
   const inkMarksReadout = document.querySelector("#ink-marks");
   const comboMessage = document.querySelector("#combo-message");
+  const mapTimer = document.querySelector("#map-timer");
+  const timerReadout = document.querySelector("#timer-readout");
+  const timeUpOverlay = document.querySelector("#time-up-overlay");
+  const restartButton = document.querySelector("#restart-run");
 
   if (!context) {
     throw new Error("The survey canvas could not be initialized.");
@@ -36,6 +40,10 @@
     viaductBuilt: false,
     comboCount: 0,
     inkMarks: 0,
+    timeRemaining: 60,
+    timerStarted: false,
+    timeExpired: false,
+    lastDisplayedSecond: 60,
     keys: new Set(),
     player: {
       x: 0.15,
@@ -413,7 +421,8 @@
 
   function jump() {
     const player = state.player;
-    if (!player.grounded) return;
+    if (state.timeExpired || !player.grounded) return;
+    startTimer();
     player.vy = -500;
     player.grounded = false;
   }
@@ -434,6 +443,7 @@
   }
 
   function updatePlayer(delta) {
+    if (state.timeExpired) return;
     const player = state.player;
     const { height } = characterSize();
     const normalizedHeight = height / state.height;
@@ -733,6 +743,7 @@
     if (!startGameLoop.previousTime) startGameLoop.previousTime = timestamp;
     const delta = Math.min((timestamp - startGameLoop.previousTime) / 1000, 0.04);
     startGameLoop.previousTime = timestamp;
+    updateTimer(delta);
     updatePlayer(delta);
     updateAlignmentChallenge(delta);
     drawScene();
@@ -769,7 +780,7 @@
   }
 
   function updateAlignmentChallenge(delta) {
-    if (state.viaductBuilt) return;
+    if (state.viaductBuilt || state.timeExpired) return;
 
     const targetBearing = (Math.atan2(farStation.x - 0.5, 0.5 - farStation.y) * 180 / Math.PI + 360) % 360;
     const angularDifference = Math.abs(((state.bearing - targetBearing + 540) % 360) - 180);
