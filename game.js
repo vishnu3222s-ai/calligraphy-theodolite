@@ -1283,6 +1283,7 @@
     startTimer();
     player.vy = -500;
     player.grounded = false;
+    playGameSound("jump");
   }
 
   function updateComboDisplay(message) {
@@ -1293,6 +1294,7 @@
 
   function completePlatformCrossing(destination) {
     state.comboCount += 1;
+    playGameSound("combo");
     const earnedMarks = state.comboCount * 10;
     state.inkMarks += earnedMarks;
     const timeBonus = addCrossingTimeBonus();
@@ -1412,6 +1414,8 @@
         }
         nextVelocityY = 0;
         player.grounded = true;
+        state.landingFeedback = { x: nextX, age: 0 };
+        playGameSound("land");
       } else {
         player.grounded = false;
       }
